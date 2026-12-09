@@ -2,7 +2,7 @@ name: Deploy Pages (main + dev)
 
 on:
   push:
-    branches: ["main", "dev"]
+    branches: ['main', 'dev']
   workflow_dispatch:
 
 permissions:
@@ -11,7 +11,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: "pages"
+  group: pages
   cancel-in-progress: true
 
 jobs:
@@ -34,8 +34,20 @@ jobs:
             dev/package-lock.json
       - name: Build main (racine)
         run: cd main && npm ci && npx vite build --base=/DysReader/ --outDir ../site --emptyOutDir
+      - name: Copy static files (main)
+        run: |
+          if [ -d main/assets ]; then rsync -a --ignore-existing --exclude='*.bak' --exclude='Temp' main/assets/ site/assets/; fi
+          for f in coi-serviceworker.js service-worker.js manifest.json favicon.ico; do
+            if [ -f "main/$f" ]; then cp "main/$f" site/; fi
+          done
       - name: Build dev (/dev/)
         run: cd dev && npm ci && npx vite build --base=/DysReader/dev/ --outDir ../site/dev --emptyOutDir
+      - name: Copy static files (dev)
+        run: |
+          if [ -d dev/assets ]; then rsync -a --ignore-existing --exclude='*.bak' --exclude='Temp' dev/assets/ site/dev/assets/; fi
+          for f in coi-serviceworker.js service-worker.js manifest.json favicon.ico; do
+            if [ -f "dev/$f" ]; then cp "dev/$f" site/dev/; fi
+          done
       - uses: actions/configure-pages@v4
       - uses: actions/upload-pages-artifact@v3
         with: { path: ./site }

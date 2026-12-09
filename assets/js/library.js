@@ -2,6 +2,13 @@ import { saveBookToLocalDb, getBookFromLocalDb, deleteBookFromLocalDb, getIndexe
 
 const PETIT_PRINCE_ID = 'petit_prince_demo_999';
 const SORT_KEY = 'dysreader_shelf_sort';
+const COVER_VERSION = 2;
+const MIN_COVER_BYTES = 10 * 1024;
+const COVER_WORDS = ['cover', 'couv'];
+const MIME_BY_EXT = {
+  jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
+  gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml',
+};
 
 let libraryCallbacks = {};
 let currentBookId = null;
@@ -39,16 +46,18 @@ function patchRecord(id, patch) {
 }
 
 function parseTitle(record) {
+  if (record.metaTitle) return { title: record.metaTitle, author: record.metaAuthor || '' };
   let t = String(record.title || record.name || 'Sans titre').trim();
   if (t.toLowerCase().endsWith('.epub')) t = t.slice(0, -5);
   t = t.split('_').join(' ');
   if (record.id === PETIT_PRINCE_ID && !t.includes('-')) {
     t = 'Le Petit Prince - Antoine de Saint-Exupéry';
   }
-  const i = t.indexOf(' - ');
-  return i > 0
-    ? { title: t.slice(0, i).trim(), author: t.slice(i + 3).trim() }
-    : { title: t, author: '' };
+  for (const sep of [' -- ', ' - ']) {
+    const i = t.indexOf(sep);
+    if (i > 0) return { title: t.slice(0, i).trim(), author: t.slice(i + sep.length).split(sep)[0].trim() };
+  }
+  return { title: t, author: '' };
 }
 
 function hueOf(text) {
@@ -61,46 +70,188 @@ function initialsOf(title) {
   return title.split(' ').filter(Boolean).slice(0, 2).map((w) => Array.from(w)[0]).join('').toUpperCase();
 }
 
-async function extractCoverBlob(arrayBuffer) {
-  if (!window.JSZip) return null;
-  const zip = await window.JSZip.loadAsync(arrayBuffer);
-  const containerFile = zip.file('META-INF/container.xml');
-  if (!containerFile) return null;
-  const parser = new DOMParser();
-  const container = parser.parseFromString(await containerFile.async('string'), 'application/xml');
-  const opfPath = container.querySelector('rootfile')?.getAttribute('full-path');
-  if (!opfPath) return null;
-  const opfFile = zip.file(opfPath);
-  if (!opfFile) return null;
-  const opf = parser.parseFromString(await opfFile.async('string'), 'application/xml');
-  const items = Array.from(opf.querySelectorAll('manifest > item'));
-  const typeOf = (i) => i.getAttribute('media-type') || '';
+/* ---------- Extraction des métadonnées et de la couverture ---------- */
 
-  let item = items.find((i) => (i.getAttribute('properties') || '').split(' ').includes('cover-image'));
-  if (!item) {
-    const coverId = opf.querySelector('metadata > meta[name=cover]')?.getAttribute('content');
-    if (coverId) item = items.find((i) => i.getAttribute('id') === coverId);
+function dirOf(path) {
+  const i = path.lastIndexOf('/');
+  return i >= 0 ? path.slice(0, i + 1) : '';
+}
+
+function baseNameOf(path) {
+  return path.slice(path.lastIndexOf('/') + 1);
+}
+
+function extOf(path) {
+  const n = baseNameOf(path).toLowerCase();
+  const i = n.lastIndexOf('.');
+  return i >= 0 ? n.slice(i + 1) : '';
+}
+
+function stemOf(path) {
+  const n = baseNameOf(path).toLowerCase();
+  const i = n.lastIndexOf('.');
+  return i > 0 ? n.slice(0, i) : n;
+}
+
+function isImagePath(path) {
+  return Boolean(MIME_BY_EXT[extOf(path)]);
+}
+
+function mimeOf(path, declared) {
+  if (declared && declared.startsWith('image/')) return declared;
+  return MIME_BY_EXT[extOf(path)] || 'image/jpeg';
+}
+
+function resolvePath(dir, ref) {
+  const clean = String(ref || '').split('#')[0].split('?')[0];
+  if (!clean || clean.startsWith('data:')) return '';
+  try {
+    return decodeURIComponent(new URL(clean, 'http://x/' + dir).pathname.slice(1));
+  } catch (err) {
+    return '';
   }
-  if (!item) {
-    item = items.find((i) => typeOf(i).startsWith('image/') && /cover/i.test((i.getAttribute('id') || '') + (i.getAttribute('href') || '')));
+}
+
+async function imagesInPage(getFile, pagePath) {
+  if (!pagePath) return [];
+  if (isImagePath(pagePath)) return [pagePath];
+  const file = getFile(pagePath);
+  if (!file) return [];
+  const html = new DOMParser().parseFromString(await file.async('string'), 'text/html');
+  const dir = dirOf(pagePath);
+  const refs = [];
+  html.querySelectorAll('img[src]').forEach((n) => refs.push(n.getAttribute('src')));
+  html.querySelectorAll('image').forEach((n) => refs.push(n.getAttribute('href') || n.getAttribute('xlink:href')));
+  return refs.map((r) => resolvePath(dir, r)).filter(Boolean);
+}
+
+function loadImageElement(blob) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image illisible')); };
+    img.src = url;
+  });
+}
+
+async function toThumbBlob(raw) {
+  let source;
+  let w;
+  let h;
+  try {
+    source = await createImageBitmap(raw);
+    w = source.width;
+    h = source.height;
+  } catch (err) {
+    source = await loadImageElement(raw);
+    w = source.naturalWidth || 240;
+    h = source.naturalHeight || 360;
   }
-  if (!item || !typeOf(item).startsWith('image/')) return null;
-
-  const base = opfPath.includes('/') ? opfPath.slice(0, opfPath.lastIndexOf('/') + 1) : '';
-  const path = decodeURIComponent(new URL(base + item.getAttribute('href'), 'http://x/').pathname.slice(1));
-  const imageFile = zip.file(path);
-  if (!imageFile) return null;
-
-  const raw = new Blob([await imageFile.async('uint8array')], { type: typeOf(item) });
-  const bitmap = await createImageBitmap(raw);
+  if (!w || !h) return null;
   const width = 240;
-  const height = Math.round((bitmap.height * width) / bitmap.width);
+  const height = Math.round((h * width) / w);
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
-  canvas.getContext('2d').drawImage(bitmap, 0, 0, width, height);
-  bitmap.close();
+  canvas.getContext('2d').drawImage(source, 0, 0, width, height);
+  if (source.close) source.close();
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.82));
+}
+
+// Cascade : image déclarée, id ou nom "cover", page de couverture (guide / 1er élément du spine),
+// plus grosse image, première image du manifest, puis toute entrée de l'archive nommée "cover".
+async function extractBookInfo(arrayBuffer) {
+  const info = { blob: null, title: '', author: '' };
+  const zip = await window.JSZip.loadAsync(arrayBuffer);
+  const lower = new Map(Object.keys(zip.files).map((n) => [n.toLowerCase(), n]));
+  const getFile = (p) => {
+    if (!p) return null;
+    const direct = zip.file(p);
+    if (direct) return direct;
+    const alt = lower.get(p.toLowerCase());
+    return alt ? zip.file(alt) : null;
+  };
+
+  const parser = new DOMParser();
+  const containerFile = getFile('META-INF/container.xml');
+  if (!containerFile) return info;
+  const container = parser.parseFromString(await containerFile.async('string'), 'application/xml');
+  const opfPath = container.getElementsByTagNameNS('*', 'rootfile')[0]?.getAttribute('full-path');
+  const opfFile = getFile(opfPath);
+  if (!opfFile) return info;
+
+  const opf = parser.parseFromString(await opfFile.async('string'), 'application/xml');
+  const opfDir = dirOf(opfPath);
+  const tags = (name) => Array.from(opf.getElementsByTagNameNS('*', name));
+
+  info.title = (tags('title')[0]?.textContent || '').trim();
+  info.author = tags('creator').map((n) => (n.textContent || '').trim()).filter(Boolean).join(', ');
+
+  const items = tags('item').map((n) => ({
+    id: n.getAttribute('id') || '',
+    type: n.getAttribute('media-type') || '',
+    props: (n.getAttribute('properties') || '').split(' '),
+    path: resolvePath(opfDir, n.getAttribute('href')),
+  }));
+  const itemById = (id) => items.find((i) => i.id === id);
+  const images = items.filter((i) => i.path && (i.type.startsWith('image/') || isImagePath(i.path)));
+  const sizeOf = (p) => getFile(p)?._data?.uncompressedSize || 0;
+
+  const candidates = [];
+  const seen = new Set();
+  const add = (path) => {
+    if (path && !seen.has(path)) {
+      seen.add(path);
+      candidates.push(path);
+    }
+  };
+
+  const declared = images.find((i) => i.props.includes('cover-image'));
+  if (declared) add(declared.path);
+
+  const metaCover = tags('meta').find((n) => n.getAttribute('name') === 'cover');
+  const metaItem = metaCover ? itemById(metaCover.getAttribute('content')) : null;
+  if (metaItem) {
+    if (images.includes(metaItem)) add(metaItem.path);
+    else (await imagesInPage(getFile, metaItem.path)).forEach(add);
+  }
+
+  images.filter((i) => i.id.toLowerCase().includes('cover')).forEach((i) => add(i.path));
+  images.filter((i) => COVER_WORDS.includes(stemOf(i.path))).forEach((i) => add(i.path));
+  images.filter((i) => COVER_WORDS.some((w) => stemOf(i.path).includes(w))).forEach((i) => add(i.path));
+
+  const guideCover = tags('reference').find((n) => (n.getAttribute('type') || '').toLowerCase() === 'cover');
+  if (guideCover) {
+    (await imagesInPage(getFile, resolvePath(opfDir, guideCover.getAttribute('href')))).forEach(add);
+  }
+
+  const firstRef = tags('itemref')[0];
+  const firstItem = firstRef ? itemById(firstRef.getAttribute('idref')) : null;
+  if (firstItem) (await imagesInPage(getFile, firstItem.path)).forEach(add);
+
+  const imagePaths = images.map((i) => i.path);
+  imagePaths.filter((p) => sizeOf(p) >= MIN_COVER_BYTES).sort((a, b) => sizeOf(b) - sizeOf(a)).forEach(add);
+  imagePaths.filter((p) => sizeOf(p) === 0).forEach(add);
+  Object.keys(zip.files).filter((n) => isImagePath(n) && n.toLowerCase().includes('cover')).forEach(add);
+
+  for (const path of candidates.slice(0, 12)) {
+    const file = getFile(path);
+    if (!file) continue;
+    try {
+      const bytes = await file.async('uint8array');
+      const declaredType = items.find((i) => i.path === path)?.type;
+      const raw = new Blob([bytes], { type: mimeOf(path, declaredType) });
+      const thumb = await toThumbBlob(raw);
+      if (thumb) {
+        info.blob = thumb;
+        break;
+      }
+    } catch (err) {
+      // candidat suivant
+    }
+  }
+  return info;
 }
 
 function openBook(id) {
@@ -193,23 +344,27 @@ function renderShelf() {
 }
 
 async function resolveCovers(ids) {
-  if (coversRunning) return;
+  if (coversRunning || !ids.length) return;
+  if (!window.JSZip) {
+    console.warn('[DysReader] JSZip introuvable (assets/js/jszip.min.js non servi) : couvertures ignorées.');
+    return;
+  }
   coversRunning = true;
   try {
     for (const id of ids) {
-      let blob = null;
+      let info = { blob: null, title: '', author: '' };
       try {
         const record = await getBookFromLocalDb(id);
-        if (record && record.data) blob = await extractCoverBlob(record.data);
+        if (record && record.data) info = await extractBookInfo(record.data);
       } catch (err) {
-        blob = null;
+        console.warn('[DysReader] Extraction impossible pour', id, err);
       }
-      patchRecord(id, { cover: blob, coverChecked: true });
+      const patch = { cover: info.blob, metaTitle: info.title, metaAuthor: info.author, coverVersion: COVER_VERSION };
+      patchRecord(id, patch);
       const entry = shelf.find((b) => b.id === id);
       if (entry) {
-        entry.cover = blob;
-        entry.coverChecked = true;
-        if (blob) renderShelf();
+        Object.assign(entry, patch);
+        renderShelf();
       }
     }
   } finally {
@@ -230,7 +385,7 @@ export function loadBookShelf() {
     if (cursor) {
       const { data, ...meta } = cursor.value;
       found.push(meta);
-      if (!meta.coverChecked) missingCover.push(meta.id);
+      if ((meta.coverVersion || 0) < COVER_VERSION) missingCover.push(meta.id);
       cursor.continue();
     } else {
       shelf = found;
