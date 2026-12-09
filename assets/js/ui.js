@@ -1,8 +1,10 @@
-// --- START OF FILE assets/js/ui.js ---
+// --- START OF FILE assets/ui.js ---
 import { settings, saveSettings, defaultSettings } from './config.js';
 import { stopSpeech } from './tts.js';
 
 let menuTimeout = null;
+
+const PANEL_IDS = ['panelSettings', 'panelToc', 'panelTts', 'panelSearch', 'panelNotes'];
 
 // Callbacks d'interface gérés par l'orchestrateur principal
 let uiCallbacks = {};
@@ -17,7 +19,7 @@ export function isMenuOpen() {
 }
 
 export function isAnyPanelOpen() {
-  return ['panelSettings', 'panelToc', 'panelTts'].some(id => {
+  return PANEL_IDS.some(id => {
     const p = document.getElementById(id);
     return p && !p.classList.contains('hidden');
   });
@@ -60,8 +62,9 @@ export function toggleMenus() {
 }
 
 export function togglePanel(panelId) {
-  ['panelSettings', 'panelToc', 'panelTts'].forEach(id => {
+  PANEL_IDS.forEach(id => {
     const p = document.getElementById(id);
+    if (!p) return;
     if (id === panelId) {
       p.classList.toggle('hidden');
     } else {
@@ -72,7 +75,7 @@ export function togglePanel(panelId) {
 }
 
 export function hideAllPanels() {
-  ['panelSettings', 'panelToc', 'panelTts'].forEach(id => {
+  PANEL_IDS.forEach(id => {
     const p = document.getElementById(id);
     if (p) p.classList.add('hidden');
   });
@@ -83,16 +86,16 @@ export function toggleUiDysMode(active) {
   if (active) {
     document.body.classList.add('ui-dys-mode');
     if (badge) {
-      badge.textContent = "UI Dyslexique";
-      badge.style.backgroundColor = "var(--primary-color)";
-      badge.style.color = "white";
+      badge.textContent = 'UI Dyslexique';
+      badge.style.backgroundColor = 'var(--primary-color)';
+      badge.style.color = 'white';
     }
   } else {
     document.body.classList.remove('ui-dys-mode');
     if (badge) {
-      badge.textContent = "UI Standard";
-      badge.style.backgroundColor = "var(--primary-bg-light)";
-      badge.style.color = "var(--primary-color)";
+      badge.textContent = 'UI Standard';
+      badge.style.backgroundColor = 'var(--primary-bg-light)';
+      badge.style.color = 'var(--primary-color)';
     }
   }
 }
@@ -126,7 +129,7 @@ export function syncSettingsToUI() {
   const renderModeLabel = document.getElementById('renderModeLabel');
   if (renderModeLabel) {
     const mode = settings.mode;
-    renderModeLabel.textContent = mode === "hybrid" ? "Hybride" : mode === "syllables" ? "Syllabes" : mode === "phonemes" ? "Phonèmes" : "Standard";
+    renderModeLabel.textContent = mode === 'hybrid' ? 'Hybride' : mode === 'syllables' ? 'Syllabes' : mode === 'phonemes' ? 'Phonèmes' : 'Standard';
   }
   
   const colorBgInput = document.getElementById('colorBg');
@@ -238,19 +241,19 @@ export function initUIElements() {
   });
 
   document.getElementById('presetComfort').addEventListener('click', () => {
-    settings.font = "Atkinson Hyperlegible Next, Atkinson Hyperlegible, sans-serif";
+    settings.font = 'Atkinson Hyperlegible Next, Atkinson Hyperlegible, sans-serif';
     settings.fontSize = 125; settings.lineHeight = 165; settings.letterSpacing = 2; settings.columnWidth = 72;
     settings.enableColorize = true; settings.enableSyllables = false; settings.enableDigraphs = true;
-    settings.enableSilent = true; settings.mode = "hybrid";
+    settings.enableSilent = true; settings.mode = 'hybrid';
     syncSettingsToUI();
   });
   
   document.getElementById('presetAssist').addEventListener('click', () => {
-    settings.font = "OpenDyslexic, Open-Dyslexic, sans-serif";
+    settings.font = 'OpenDyslexic, Open-Dyslexic, sans-serif';
     settings.fontSize = 145; settings.lineHeight = 185; settings.letterSpacing = 4; settings.columnWidth = 60;
     settings.enableColorize = true; settings.enableSyllables = true; settings.enableDigraphs = true;
-    settings.enableSilent = true; settings.mode = "hybrid";
+    settings.enableSilent = true; settings.mode = 'hybrid';
     syncSettingsToUI();
   });
 }
-// --- END OF FILE assets/js/ui.js ---
+// --- END OF FILE assets/ui.js ---

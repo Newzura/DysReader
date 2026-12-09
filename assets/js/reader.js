@@ -3,6 +3,8 @@ import { updateBookBookmark } from './db.js';
 import { setTtsContext, speakNextBlock, stopSpeech, isSpeaking } from './tts.js';
 import { applyAnnotationToDOM } from './linguistics.js';
 import { showMenus, toggleMenus } from './ui.js';
+import { initLayoutSettings, syncLayoutControls } from './layout-settings.js';
+import { attachReaderTools, onSectionLoad, setReaderToolsTitle } from './reader-tools.js';
 
 export let view = null;
 let activeDocument = null;
@@ -68,11 +70,25 @@ export function injectIframeStyles(doc, opts, isIllustrationPage = false) {
     }
   `;
 
+  const alignRule = (opts.textAlign === 'justify' || opts.textAlign === 'left')
+    ? `body p:not([align]):not([style*='text-align']), body li, body blockquote, body dd { text-align: ${opts.textAlign} !important; }`
+    : '';
+  const hyphens = opts.hyphenation === 'auto' ? 'auto' : (opts.hyphenation === 'off' ? 'manual' : '');
+  const hyphenRule = hyphens
+    ? `body, body * { hyphens: ${hyphens} !important; -webkit-hyphens: ${hyphens} !important; }`
+    : '';
+  const paragraphRule = opts.paragraphSpacing > 0
+    ? `body p { margin-top: 0 !important; margin-bottom: ${opts.paragraphSpacing / 100}em !important; }`
+    : '';
+
   styleEl.innerHTML = `
     body *:not(.tts-reading-block):not(.syl-1):not(.syl-2):not(.silent):not(.digraph) { background-color: transparent !important; color: inherit !important; }
     .tts-reading-block { background-color: #fef08a !important; color: #000000 !important; border-radius: 4px; padding: 2px 4px; }
     ${bodyStyle}
     body p, body li, body blockquote, body dd, body div { line-height: ${height} !important; }
+    ${alignRule}
+    ${hyphenRule}
+    ${paragraphRule}
     .syl-1 { color: ${opts.colorSyl1} !important; font-weight: 500; }
     .syl-2 { color: ${opts.colorSyl2} !important; font-weight: 500; }
     .digraph { text-decoration: underline; text-decoration-color: ${opts.colorDigraph}; text-decoration-thickness: 2px; }
@@ -161,6 +177,7 @@ export function linkRulerToIframe() {
 }
 
 export function applyAllSettings() {
+  syncLayoutControls();
   if (!view) return;
 
   document.documentElement.style.setProperty('--column-width-css', `${settings.columnWidth}ch`);
@@ -168,7 +185,9 @@ export function applyAllSettings() {
   const flow = settings.mode === 'scrolled' ? 'scrolled' : 'paginated';
   const maxInlineSizeValue = String(settings.columnWidth * 10) + 'px';
   const isMobile = window.innerWidth <= 600;
-  const marginValue = isMobile ? '20px' : '60px';
+  const verticalMargin = isMobile ? Math.min(settings.verticalMargin, 20) : settings.verticalMargin;
+  const marginValue = verticalMargin + 'px';
+  const gapValue = settings.sideMargin + '%';
 
   // Le paginateur Foliate (view.renderer) lit ces attributs, pas l'élément foliate-view.
   for (const target of [view, view.renderer]) {
@@ -176,7 +195,7 @@ export function applyAllSettings() {
     setAttr(target, 'flow', flow);
     setAttr(target, 'max-inline-size', maxInlineSizeValue);
     setAttr(target, 'max-column-count', '1');
-    setAttr(target, 'gap', '5%');
+    setAttr(target, 'gap', gapValue);
     setAttr(target, 'margin', marginValue);
   }
 
@@ -230,6 +249,8 @@ export function applyAllSettings() {
   }
 }
 
+initLayoutSettings(() => applyAllSettings());
+
 export function resetReaderState() {
   if (view) view.remove();
   view = null;
@@ -261,11 +282,12 @@ export async function loadBookFromArrayBuffer(arrayBuffer, filename, savedPositi
   view.setAttribute('flow', settings.mode === 'scrolled' ? 'scrolled' : 'paginated');
   view.setAttribute('max-inline-size', `${settings.columnWidth * 10}px`);
   view.setAttribute('max-column-count', '1');
-  view.setAttribute('gap', '5%');
+  view.setAttribute('gap', `${settings.sideMargin}%`);
   const isMobile = window.innerWidth <= 600;
-  view.setAttribute('margin', isMobile ? '20px' : '60px'); 
+  view.setAttribute('margin', (isMobile ? Math.min(settings.verticalMargin, 20) : settings.verticalMargin) + 'px');
 
   viewerShell.appendChild(view);
+  attachReaderTools(view, bookId || filename);
 
   function handleViewerClick(ev) {
     const selection = document.getSelection();
@@ -318,6 +340,7 @@ export async function loadBookFromArrayBuffer(arrayBuffer, filename, savedPositi
 
     setTtsContext(view, activeDocument);
     applyAllSettings();
+    onSectionLoad(e.detail);
 
     activeDocument.addEventListener('click', handleViewerClick);
     activeDocument.addEventListener('keydown', (ev) => {
@@ -384,7 +407,9 @@ export async function loadBookFromArrayBuffer(arrayBuffer, filename, savedPositi
       }
     }
 
-    document.getElementById('readerBookTitle').textContent = view.book.metadata.title || filename;
+    const bookTitle = view.book.metadata.title || filename;
+    document.getElementById('readerBookTitle').textContent = bookTitle;
+    setReaderToolsTitle(typeof bookTitle === 'string' ? bookTitle : filename);
 
   } catch (err) {
     console.error('Échec Foliate-JS', err);
