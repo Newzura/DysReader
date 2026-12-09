@@ -14,9 +14,38 @@ let currentBookId = null;
 
 let readerCallbacks = {};
 
+const KEY_ACTIONS = { ArrowLeft: 'left', ArrowRight: 'right', PageUp: 'prev', PageDown: 'next' };
+let keysBound = false;
+
 function setAttr(target, name, value) {
   if (target.getAttribute(name) !== value) target.setAttribute(name, value);
 }
+
+function runKeyAction(action) {
+  if (!view) return;
+  stopSpeech();
+  if (action === 'left') view.goLeft();
+  else if (action === 'right') view.goRight();
+  else if (action === 'prev') view.prev();
+  else view.next();
+}
+
+function bindGlobalKeys() {
+  if (keysBound) return;
+  keysBound = true;
+  document.addEventListener('keydown', (ev) => {
+    const action = KEY_ACTIONS[ev.key];
+    if (!action || !view || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    if (!document.body.classList.contains('view-reader')) return;
+    const t = ev.target;
+    const tag = t && t.tagName ? t.tagName.toUpperCase() : '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
+    ev.preventDefault();
+    runKeyAction(action);
+  });
+}
+
+bindGlobalKeys();
 
 export function getActiveDoc() {
   return activeDocument;
@@ -344,12 +373,10 @@ export async function loadBookFromArrayBuffer(arrayBuffer, filename, savedPositi
 
     activeDocument.addEventListener('click', handleViewerClick);
     activeDocument.addEventListener('keydown', (ev) => {
-      if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
-        ev.preventDefault(); 
-        stopSpeech();
-        if (ev.key === 'ArrowLeft') view.prev();
-        if (ev.key === 'ArrowRight') view.next();
-      }
+      const action = KEY_ACTIONS[ev.key];
+      if (!action || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+      ev.preventDefault();
+      runKeyAction(action);
     });
 
     linkRulerToIframe();

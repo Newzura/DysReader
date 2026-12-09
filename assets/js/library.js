@@ -2,6 +2,8 @@ import { saveBookToLocalDb, getBookFromLocalDb, deleteBookFromLocalDb, getIndexe
 
 const PETIT_PRINCE_ID = 'petit_prince_demo_999';
 const SORT_KEY = 'dysreader_shelf_sort';
+const SESSION_KEY = 'dysreader_session';
+const SESSION_MAX_AGE = 12 * 60 * 60 * 1000;
 const COVER_VERSION = 2;
 const MIN_COVER_BYTES = 10 * 1024;
 const COVER_WORDS = ['cover', 'couv'];
@@ -16,6 +18,7 @@ let openedAt = 0;
 let shelf = [];
 let coverUrls = [];
 let coversRunning = false;
+let sessionChecked = false;
 let pendingProgress = null;
 let progressTimer = null;
 const shelfView = { query: '', sort: 'recent' };
@@ -42,6 +45,42 @@ function patchRecord(id, patch) {
     };
   } catch (err) {
     console.warn('Mise à jour du livre impossible', err);
+  }
+}
+
+/* ---------- Reprise de la lecture après rechargement de l'onglet ---------- */
+
+function touchSession(id) {
+  try {
+    localStorage.setItem(SESSION_KEY, JSON.stringify({ id, t: Date.now() }));
+  } catch (err) {
+    // stockage indisponible
+  }
+}
+
+function clearSession() {
+  try {
+    localStorage.removeItem(SESSION_KEY);
+  } catch (err) {
+    // stockage indisponible
+  }
+}
+
+function restoreSession(records) {
+  if (sessionChecked) return;
+  sessionChecked = true;
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    if (!raw) return;
+    const session = JSON.parse(raw);
+    if (!session || !session.id || Date.now() - (session.t || 0) > SESSION_MAX_AGE) {
+      clearSession();
+      return;
+    }
+    if (records.some((r) => r.id === session.id)) openBook(session.id);
+    else clearSession();
+  } catch (err) {
+    clearSession();
   }
 }
 
@@ -257,6 +296,7 @@ async function extractBookInfo(arrayBuffer) {
 function openBook(id) {
   currentBookId = id;
   openedAt = Date.now();
+  touchSession(id);
   if (libraryCallbacks.loadLocalBook) libraryCallbacks.loadLocalBook(id);
 }
 
@@ -306,6 +346,7 @@ function buildCard(entry) {
     if (!confirm('Supprimer ce livre de la bibliothèque locale ?')) return;
     deleteBookFromLocalDb(r.id).then(() => {
       if (currentBookId === r.id) currentBookId = null;
+      clearSession();
       loadBookShelf();
       if (libraryCallbacks.onBookDeleted) libraryCallbacks.onBookDeleted(r.id);
     });
@@ -390,6 +431,7 @@ export function loadBookShelf() {
     } else {
       shelf = found;
       renderShelf();
+      restoreSession(found);
       resolveCovers(missingCover);
     }
   };
@@ -402,6 +444,7 @@ function flushProgress() {
   const { id, progress } = pendingProgress;
   pendingProgress = null;
   patchRecord(id, { progress, lastReadAt: Date.now() });
+  touchSession(id);
 }
 
 function bindShelfUi() {
@@ -446,6 +489,7 @@ new MutationObserver(() => {
   const isLibrary = document.body.classList.contains('view-library');
   if (isLibrary && !wasLibrary) {
     flushProgress();
+    clearSession();
     loadBookShelf();
   }
   wasLibrary = isLibrary;
