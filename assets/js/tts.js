@@ -1,19 +1,12 @@
 /**
- * tts.js — Integration TTS Supertonic 3 + Fallback systeme
- * 
- * Backend: tts-engine.js (Supertonic 3 via ONNX Runtime Web)
- * Fallback: SpeechSynthesis systeme
- * 
- * Features:
- * - Streaming TTS avec Supertonic 3 (local, HD, 16kHz)
- * - Auto-restart en cas de crash (Ostinato)
- * - Cache memoire + IndexedDB (Riddi)
- * - Fallback systeme si modele non disponible
- * - Highlight synchro avec lecture
+ * tts.js — Lecture vocale : Phonon 40m (local, Gradium) + repli sur la voix système.
+ *
+ * Moteur : tts-engine.js (phonon-tts, WASM, Web Worker). Les segments suivants sont
+ * synthétisés pendant que le segment courant est joué, pour éviter les blancs.
  */
 
 import { settings } from './config.js';
-import { getTTSEngine, TTS_CONFIG } from './tts-engine.js';
+import { getTTSEngine, PHONON_VOICES, oppositeVoice } from './tts-engine.js';
 
 export let ttsElements = [];
 export let currentTtsIndex = 0;
@@ -27,8 +20,23 @@ let currentSourceNode = null;
 let viewInstance = null;
 let activeDocumentInstance = null;
 
-// Engine Supertonic 3
+let speakToken = 0;
+const prefetch = new Map();
 const ttsEngine = getTTSEngine();
+
+const CLS_OK = 'tts-status text-green-400 font-semibold text-xs mt-2 text-center';
+const CLS_WARN = 'tts-status text-amber-400 font-semibold text-xs mt-2 text-center';
+const CLS_ERR = 'tts-status text-red-400 font-semibold text-xs mt-2 text-center';
+const CLS_MUTED = 'tts-status text-muted text-xs mt-2 text-center';
+
+function setStatus(text, cls = CLS_MUTED) {
+  const el = document.getElementById('ttsStatus');
+  if (!el) return;
+  el.textContent = text;
+  el.className = cls;
+}
+
+const ttsLang = () => (settings.lang === 'en' ? 'en' : 'fr');
 
 export function setTtsContext(view, doc) {
   viewInstance = view;
@@ -46,35 +54,31 @@ export function resetTtsIndexes() {
 }
 
 // ──────────────────────────────────────────────────────────────
-// Normalisation texte pour TTS
+// Normalisation du texte (les nombres, dates et symboles sont lus par le moteur selon la langue)
 // ──────────────────────────────────────────────────────────────
 
 export function normaliserTextePourTTS(text, lang) {
   let t = text;
-  t = t.replace(/['''']/g, "'");
-  t = t.replace(/\u00ad/g, "");
-  t = t.replace(/\xa0/g, " ");
-  
-  if (lang === "fr") {
-    t = t.replace(/\bM\./g, "Monsieur")
-         .replace(/\bMme\b/g, "Madame")
-         .replace(/\bDr\b/g, "Docteur")
-         .replace(/\betc\./g, "et cetera");
-    const chiffresFr = ["zero", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix"];
-    t = t.replace(/\b([0-9]|10)\b/g, (m) => chiffresFr[parseInt(m, 10)] || m);
+  t = t.replace(/[\u2018\u2019\u02BC`\u00B4]/g, "'");
+  t = t.replace(/\u00ad/g, '');
+  t = t.replace(/\xa0/g, ' ');
+
+  if (lang === 'fr') {
+    t = t.replace(/\bM\./g, 'Monsieur')
+         .replace(/\bMme\b/g, 'Madame')
+         .replace(/\bDr\b/g, 'Docteur')
+         .replace(/\betc\./g, 'et cetera');
   } else {
-    t = t.replace(/\bMr\./g, "Mister")
-         .replace(/\bMrs\./g, "Mistress")
-         .replace(/\bDr\./g, "Doctor")
-         .replace(/\betc\./g, "et cetera");
-    const chiffresEn = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
-    t = t.replace(/\b([0-9]|10)\b/g, (m) => chiffresEn[parseInt(m, 10)] || m);
+    t = t.replace(/\bMr\./g, 'Mister')
+         .replace(/\bMrs\./g, 'Mistress')
+         .replace(/\bDr\./g, 'Doctor')
+         .replace(/\betc\./g, 'et cetera');
   }
   return t.trim();
 }
 
 // ──────────────────────────────────────────────────────────────
-// Segmentation texte avec pauses
+// Segmentation du texte avec pauses
 // ──────────────────────────────────────────────────────────────
 
 function segmenterTexteAvecPauses(text) {
@@ -91,210 +95,141 @@ function segmenterTexteAvecPauses(text) {
     const speaker = isMainSpeaking || !isDialogue ? 'main' : 'secondary';
 
     const subParts = trimmedPart.split(/([,;:!?.]|—)/g);
-    let currentText = "";
-    
+    let currentText = '';
+
     subParts.forEach(sub => {
       if (!sub) return;
       currentText += sub;
       const symbol = sub.trim();
       if ([',', ';', ':', '!', '?', '.', '—'].includes(symbol)) {
         let pauseDuration = 250;
-        if (symbol === '.' || symbol === '?' || symbol === '!') {
-          pauseDuration = 500;
-        } else if (symbol === ';' || symbol === ':') {
-          pauseDuration = 300;
-        } else if (symbol === '—') {
-          pauseDuration = 350;
-        }
-        segments.push({
-          text: currentText.trim(),
-          speaker: speaker,
-          pause: pauseDuration
-        });
-        currentText = "";
+        if (symbol === '.' || symbol === '?' || symbol === '!') pauseDuration = 500;
+        else if (symbol === ';' || symbol === ':') pauseDuration = 300;
+        else if (symbol === '—') pauseDuration = 350;
+        segments.push({ text: currentText.trim(), speaker, pause: pauseDuration });
+        currentText = '';
       }
     });
     if (currentText.trim()) {
-      segments.push({
-        text: currentText.trim(),
-        speaker: speaker,
-        pause: 150
-      });
+      segments.push({ text: currentText.trim(), speaker, pause: 150 });
     }
   });
   return segments.filter(s => s.text.length > 0);
 }
 
 // ──────────────────────────────────────────────────────────────
-// Detection genre voix
-// ──────────────────────────────────────────────────────────────
-
-function detecterGenreVoix(voice) {
-  if (!voice) return false; 
-  const name = voice.name.toLowerCase();
-  const maleKeywords = ["guy", "ryan", "david", "henri", "claude", "thomas", "daniel", "nicolas", "albert", "paul", "georges", "bernard", "male", "homme"];
-  return maleKeywords.some(keyword => name.includes(keyword));
-}
-
-// ──────────────────────────────────────────────────────────────
-// Web Audio API — play audio buffer avec gestion sample rate
+// Lecture audio (Web Audio API)
 // ──────────────────────────────────────────────────────────────
 
 function getAudioContext() {
   if (!audioContext || audioContext.state === 'closed') {
-    // Use 48kHz for better quality playback
     audioContext = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 });
   }
-  if (audioContext.state === 'suspended') {
-    audioContext.resume();
-  }
+  if (audioContext.state === 'suspended') audioContext.resume();
   return audioContext;
 }
 
-function playAudioBuffer(wavFloat32Array) {
+function stopCurrentSource() {
+  if (currentSourceNode) {
+    try { currentSourceNode.stop(); } catch (e) { /* ignore */ }
+    currentSourceNode = null;
+  }
+}
+
+// rate : la vitesse est appliquée à la lecture (le timbre change légèrement hors de 1.0x)
+function playAudioBuffer(pcm, rate = 1) {
   return new Promise((resolve) => {
-    if (!wavFloat32Array || wavFloat32Array.length === 0) {
-      resolve();
-      return;
-    }
-    
+    if (!pcm || pcm.length === 0) { resolve(); return; }
     const ctx = getAudioContext();
-    const sampleRate = TTS_CONFIG.sampleRate; // 44100 — Supertonic 3 native
-    
-    // Stop previous audio
-    if (currentSourceNode) {
-      try { currentSourceNode.stop(); } catch (e) { /* ignore */ }
-      currentSourceNode = null;
-    }
-    
-    // Worker sends Float32Array directly (already normalized -1..1)
-    // Create AudioBuffer at the model's native sample rate
-    const audioBuffer = ctx.createBuffer(1, wavFloat32Array.length, sampleRate);
-    const channelData = audioBuffer.getChannelData(0);
-    
-    for (let i = 0; i < wavFloat32Array.length; i++) {
-      let val = wavFloat32Array[i];
-      // Safety: if somehow int16 values sneak through, normalize
-      if (Math.abs(val) > 1.0) {
-        val = val / 32768.0;
-      }
-      // Clamp to [-1, 1] to avoid distortion
-      channelData[i] = Math.max(-1, Math.min(1, val));
-    }
-    
-    // Create source and play — speed already baked in by the worker
+    stopCurrentSource();
+
+    const buffer = ctx.createBuffer(1, pcm.length, ttsEngine.sampleRate);
+    buffer.getChannelData(0).set(pcm);
+
     const source = ctx.createBufferSource();
-    source.buffer = audioBuffer;
-    
+    source.buffer = buffer;
+    source.playbackRate.value = rate;
     source.connect(ctx.destination);
-    source.start();
-    currentSourceNode = source;
-    
     source.onended = () => {
-      currentSourceNode = null;
+      if (currentSourceNode === source) currentSourceNode = null;
       resolve();
     };
+    currentSourceNode = source;
+    source.start();
   });
 }
 
 // ──────────────────────────────────────────────────────────────
-// Init TTS — chargement modeles + UI
+// Init TTS — voix, chargement du modèle, interface
 // ──────────────────────────────────────────────────────────────
 
 export function initTTS() {
+  function fillGroup(select, label, includeAuto, previous) {
+    select.innerHTML = includeAuto ? '<option value="auto" selected>Opposé automatique 👤</option>' : '';
+    const lang = ttsLang();
+
+    const group = document.createElement('optgroup');
+    group.label = '🧠 Phonon 40m (Local HD)';
+    PHONON_VOICES[lang].forEach(v => {
+      const opt = document.createElement('option');
+      opt.value = v.id;
+      opt.textContent = `🎙 ${v.label}`;
+      group.appendChild(opt);
+    });
+    select.appendChild(group);
+
+    if (window.speechSynthesis) {
+      const sys = window.speechSynthesis.getVoices().filter(v => v.lang.startsWith(lang));
+      if (sys.length > 0) {
+        const sysGroup = document.createElement('optgroup');
+        sysGroup.label = '🔊 Voix Système (Fallback)';
+        sys.forEach(v => {
+          const opt = document.createElement('option');
+          opt.value = `sys_${v.name}`;
+          opt.textContent = v.name.replace('Apple ', '');
+          sysGroup.appendChild(opt);
+        });
+        select.appendChild(sysGroup);
+      }
+    }
+
+    const valid = [...select.options].some(o => o.value === previous);
+    select.value = valid ? previous : (includeAuto ? 'auto' : PHONON_VOICES[lang][0].id);
+  }
+
   function populateVoices() {
     const voiceSelect = document.getElementById('ttsVoice');
     const dialogueSelect = document.getElementById('ttsVoiceDialogue');
     if (!voiceSelect || !dialogueSelect) return;
-
-    voiceSelect.innerHTML = "";
-    dialogueSelect.innerHTML = '<option value="auto" selected>Opposé automatique 👤</option>';
-
-    // Supertonic 3 voices (local)
-    const superGroup = document.createElement('optgroup');
-    superGroup.label = "🧠 Supertonic 3 (Local HD)";
-    const supertonicVoices = [
-      { id: "V1", name: "Sarah (Expressive, Féminine)", lang: "fr" },
-      { id: "V2", name: "Daniel (Clair, Masculin)", lang: "fr" },
-      { id: "V3", name: "Sophia (Claire, Féminine)", lang: "fr" },
-      { id: "V4", name: "Aria (Douce, Féminine)", lang: "fr" },
-      { id: "V5", name: "Arthur (Clair, Masculin)", lang: "fr" },
-      { id: "V6", name: "Marie (Douce, Féminine)", lang: "fr" },
-      { id: "V7", name: "Jean (Clair, Masculin)", lang: "fr" },
-      { id: "V8", name: "Claire (Douce, Féminine)", lang: "fr" },
-      { id: "V9", name: "Lucas (Clair, Masculin)", lang: "fr" },
-      { id: "V10", name: "Emily (Clear, Female)", lang: "en" }
-    ];
-    
-    supertonicVoices.forEach(v => {
-      const opt = document.createElement('option');
-      opt.value = v.id;
-      opt.textContent = `🎙 ${v.name}`;
-      if (v.lang === (settings.lang || 'fr')) opt.selected = true;
-      superGroup.appendChild(opt);
-    });
-    voiceSelect.appendChild(superGroup);
-
-    // Dialogue voices (Supertonic)
-    const superGroupDiag = document.createElement('optgroup');
-    superGroupDiag.label = "🧠 Supertonic 3 (Local HD)";
-    supertonicVoices.forEach(v => {
-      const opt = document.createElement('option');
-      opt.value = v.id;
-      opt.textContent = `🎙 ${v.name}`;
-      superGroupDiag.appendChild(opt);
-    });
-    dialogueSelect.appendChild(superGroupDiag);
-
-    // System voices (fallback)
-    const allVoices = window.speechSynthesis.getVoices();
-    const lang = settings.lang || "fr";
-    const filteredVoices = allVoices.filter(v => v.lang.startsWith(lang));
-
-    if (filteredVoices.length > 0) {
-      const systemGroup = document.createElement('optgroup');
-      systemGroup.label = "🔊 Voix Système (Fallback)";
-      filteredVoices.forEach(v => {
-        const opt = document.createElement('option');
-        opt.value = `sys_${v.name}`;
-        opt.textContent = `${v.name.replace("Apple ", "")}`;
-        systemGroup.appendChild(opt);
-      });
-      voiceSelect.appendChild(systemGroup);
-
-      const systemGroupDiag = document.createElement('optgroup');
-      systemGroupDiag.label = "🔊 Voix Système (Fallback)";
-      filteredVoices.forEach(v => {
-        const opt = document.createElement('option');
-        opt.value = `sys_${v.name}`;
-        opt.textContent = `${v.name.replace("Apple ", "")}`;
-        systemGroupDiag.appendChild(opt);
-      });
-      dialogueSelect.appendChild(systemGroupDiag);
-    }
-
-    // Set default voice
-    const defaultVoice = supertonicVoices.find(v => v.lang === (settings.lang || 'fr'));
-    if (defaultVoice) {
-      voiceSelect.value = defaultVoice.id;
-    }
+    fillGroup(voiceSelect, 'narrateur', false, voiceSelect.value);
+    fillGroup(dialogueSelect, 'dialogues', true, dialogueSelect.value);
   }
 
   populateVoices();
+  if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = populateVoices;
+  const langSelect = document.getElementById('langSelect');
+  if (langSelect) langSelect.addEventListener('change', () => setTimeout(populateVoices, 0));
 
-  if (window.speechSynthesis) {
-    window.speechSynthesis.onvoiceschanged = () => {
-      populateVoices();
-    };
-  }
-
-  // Initialize Supertonic 3 engine — manual download button
   const statusEl = document.getElementById('ttsStatus');
   const downloadBtn = document.getElementById('ttsDownloadBtn');
   const downloadProgress = document.getElementById('ttsDownloadProgress');
   const progressBar = document.getElementById('ttsProgressBar');
   const downloadStatus = document.getElementById('ttsDownloadStatus');
-  
+
+  if (statusEl) {
+    statusEl.textContent = 'Moteur Phonon 40m inactif (se charge à la première lecture).';
+    if (!document.getElementById('ttsAttribution')) {
+      statusEl.insertAdjacentHTML('afterend',
+        "<div id='ttsAttribution' class='text-muted text-xs mt-2 text-center'>Voix : Phonon 40m par Gradium (CC BY-NC 4.0)</div>");
+    }
+  }
+  if (downloadBtn) downloadBtn.textContent = '⬇ Précharger la voix (≈ 75 Mo)';
+
+  // Progression affichée aussi quand le modèle se charge à la première lecture
+  ttsEngine.setProgressHandler((pct) => {
+    if (pct < 100) setStatus(`⏳ Chargement de la voix Phonon… ${pct}%`, CLS_WARN);
+  });
+
   if (downloadBtn) {
     downloadBtn.addEventListener('click', async () => {
       downloadBtn.disabled = true;
@@ -302,88 +237,53 @@ export function initTTS() {
       downloadProgress.classList.remove('hidden');
       progressBar.style.width = '0%';
       downloadStatus.textContent = 'Initialisation...';
-      
+
       try {
-        const loaded = await ttsEngine.loadModels(
-          (progress) => {
-            progressBar.style.width = progress + '%';
-            downloadStatus.textContent = `Chargement: ${Math.round(progress)}%`;
-          }
-        );
-        
-        if (loaded) {
-          downloadBtn.textContent = '✅ Modele charge';
-          downloadBtn.classList.remove('btn-primary');
-          downloadBtn.classList.add('btn-success');
-          if (statusEl) {
-            statusEl.textContent = "✅ Moteur Supertonic 3 prêt (Local HD)";
-            statusEl.className = "tts-status text-green-400 font-semibold text-xs mt-2 text-center";
-          }
-        } else {
-          downloadBtn.textContent = '⬇ Rétenter le chargement';
-          if (statusEl) {
-            statusEl.textContent = "⚠️ Moteur local indisponible. Voix système utilisée.";
-            statusEl.className = "tts-status text-amber-400 font-semibold text-xs mt-2 text-center";
-          }
-        }
+        await ttsEngine.loadModels((progress) => {
+          progressBar.style.width = progress + '%';
+          downloadStatus.textContent = `Chargement: ${Math.round(progress)}%`;
+        }, ttsLang());
+        downloadBtn.textContent = '✅ Voix chargée';
+        downloadBtn.classList.remove('btn-primary');
+        downloadBtn.classList.add('btn-success');
+        setStatus('✅ Moteur Phonon 40m prêt (Local HD)', CLS_OK);
       } catch (err) {
-        downloadBtn.textContent = '⬇ Rétenter le chargement';
+        console.error('[TTS] Chargement impossible :', err);
+        downloadBtn.textContent = '⬇ Réessayer le chargement';
         downloadBtn.disabled = false;
-        if (statusEl) {
-          statusEl.textContent = "⚠️ Erreur chargement: " + err.message;
-          statusEl.className = "tts-status text-red-400 font-semibold text-xs mt-2 text-center";
-        }
+        setStatus('⚠️ Erreur de chargement : ' + (err && err.message ? err.message : err), CLS_ERR);
       }
-      
       downloadProgress.classList.add('hidden');
     });
   }
 
-  // UI event listeners
   const ttsPlayBtn = document.getElementById('ttsPlay');
   if (ttsPlayBtn) {
     ttsPlayBtn.disabled = false;
-    ttsPlayBtn.style.opacity = "1";
-    ttsPlayBtn.style.cursor = "pointer";
+    ttsPlayBtn.style.opacity = '1';
+    ttsPlayBtn.style.cursor = 'pointer';
   }
 
   document.getElementById('ttsPlay').addEventListener('click', startSpeech);
   document.getElementById('ttsStop').addEventListener('click', stopSpeech);
-  
+
+  const restartIfSpeaking = () => { if (isSpeaking) { stopSpeech(); startSpeech(); } };
+
   const rateEl = document.getElementById('ttsRate');
   if (rateEl) {
     rateEl.addEventListener('input', (e) => {
       document.getElementById('ttsRateValue').textContent = (e.target.value / 10).toFixed(1) + 'x';
-      if (isSpeaking) {
-        stopSpeech();
-        startSpeech();
-      }
+      restartIfSpeaking();
     });
   }
-
   const voiceSelect = document.getElementById('ttsVoice');
-  if (voiceSelect) {
-    voiceSelect.addEventListener('change', () => {
-      if (isSpeaking) {
-        stopSpeech();
-        startSpeech();
-      }
-    });
-  }
-
+  if (voiceSelect) voiceSelect.addEventListener('change', restartIfSpeaking);
   const dialogueSelect = document.getElementById('ttsVoiceDialogue');
-  if (dialogueSelect) {
-    dialogueSelect.addEventListener('change', () => {
-      if (isSpeaking) {
-        stopSpeech();
-        startSpeech();
-      }
-    });
-  }
+  if (dialogueSelect) dialogueSelect.addEventListener('change', restartIfSpeaking);
 }
 
 // ──────────────────────────────────────────────────────────────
-// Visibilite elements
+// Visibilité des éléments
 // ──────────────────────────────────────────────────────────────
 
 function isElementVisible(el) {
@@ -397,10 +297,9 @@ function isElementVisible(el) {
 
   if (isScrollMode) {
     return rect.top >= 0 && rect.top < viewportHeight - 10;
-  } else {
-    const viewportWidth = iframe.clientWidth || window.innerWidth;
-    return rect.left >= -10 && rect.left < viewportWidth - 10;
   }
+  const viewportWidth = iframe.clientWidth || window.innerWidth;
+  return rect.left >= -10 && rect.left < viewportWidth - 10;
 }
 
 function scanVisibleTtsElements() {
@@ -411,7 +310,7 @@ function scanVisibleTtsElements() {
 }
 
 // ──────────────────────────────────────────────────────────────
-// Start/Stop speech
+// Démarrer / arrêter la lecture
 // ──────────────────────────────────────────────────────────────
 
 export function startSpeech() {
@@ -469,27 +368,15 @@ export async function speakNextBlock() {
     return;
   }
 
-  // Highlight current block
   ttsElements.forEach(el => el.classList.remove('tts-reading-block'));
   activeElement.classList.add('tts-reading-block');
+  if (isScrollMode) activeElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
-  if (isScrollMode) {
-    activeElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }
+  const stats = ttsEngine.getStats();
+  if (stats.useSystemFallback) setStatus('🔊 Lecture (Voix système)', CLS_WARN);
+  else setStatus(`🧠 Lecture (Phonon 40m | cache : ${stats.cacheSize} segments)`, CLS_OK);
 
-  const statusEl = document.getElementById('ttsStatus');
-  const engineStats = ttsEngine.getStats();
-  
-  if (statusEl) {
-    if (engineStats.useSystemFallback) {
-      statusEl.textContent = "🔊 Lecture (Voix système)";
-      statusEl.className = "tts-status text-amber-400 font-semibold text-xs mt-2 text-center";
-    } else {
-      statusEl.textContent = `🧠 Lecture (Supertonic 3 | Cache: ${engineStats.cacheSize} chunks)`;
-      statusEl.className = "tts-status text-green-400 font-semibold text-xs mt-2 text-center";
-    }
-  }
-
+  prefetch.clear();
   ttsSegments = segmenterTexteAvecPauses(textToReadRaw);
   currentSegmentIndex = 0;
 
@@ -497,8 +384,36 @@ export async function speakNextBlock() {
 }
 
 // ──────────────────────────────────────────────────────────────
-// Speak current segment — avec Supertonic 3 ou fallback
+// Segment courant
 // ──────────────────────────────────────────────────────────────
+
+function cleanSegment(seg) {
+  return normaliserTextePourTTS(seg.text, ttsLang());
+}
+
+function voiceForSegment(seg, lang) {
+  const narrator = document.getElementById('ttsVoice')?.value || PHONON_VOICES[lang][0].id;
+  if (seg.speaker !== 'secondary') return narrator;
+  const dialogue = document.getElementById('ttsVoiceDialogue')?.value || 'auto';
+  if (dialogue === 'auto') return narrator.startsWith('sys_') ? narrator : oppositeVoice(lang, narrator);
+  return dialogue;
+}
+
+function prefetchKey(index, voiceId, lang) {
+  return `${speakToken}|${index}|${voiceId}|${lang}`;
+}
+
+function prefetchSegment(index, lang) {
+  if (index >= ttsSegments.length) return;
+  const seg = ttsSegments[index];
+  const text = cleanSegment(seg);
+  if (!text) return;
+  const voiceId = voiceForSegment(seg, lang);
+  if (voiceId.startsWith('sys_')) return;
+  const key = prefetchKey(index, voiceId, lang);
+  if (prefetch.has(key)) return;
+  prefetch.set(key, ttsEngine.synthesize(text, voiceId, lang).catch(() => null));
+}
 
 async function speakCurrentSegment() {
   if (!isSpeaking) return;
@@ -510,106 +425,78 @@ async function speakCurrentSegment() {
   }
 
   const seg = ttsSegments[currentSegmentIndex];
-  let cleanedText = normaliserTextePourTTS(seg.text, settings.lang);
-
-  if (!cleanedText) {
+  const text = cleanSegment(seg);
+  if (!text) {
     currentSegmentIndex++;
     speakCurrentSegment();
     return;
   }
 
-  const rateVal = document.getElementById('ttsRate')?.value || '10';
-  const speed = rateVal / 10;
-  const voiceId = document.getElementById('ttsVoice')?.value || 'F2';
-  const lang = settings.lang === "en" ? "en" : "fr";
+  const speed = (document.getElementById('ttsRate')?.value || '10') / 10;
+  const lang = ttsLang();
+  const voiceId = voiceForSegment(seg, lang);
 
-  // Check if using system voice (prefix "sys_")
-  const isSystemVoice = voiceId.startsWith('sys_');
-
-  if (isSystemVoice) {
-    // Use system TTS
-    speakWithSystem(cleanedText, seg, speed);
-  } else {
-    // Use Supertonic 3 streaming
-    await speakWithSupertonic(cleanedText, seg, speed, voiceId, lang);
+  if (voiceId.startsWith('sys_') || ttsEngine.getStats().useSystemFallback) {
+    speakWithSystem(text, seg, speed, voiceId);
+    return;
   }
+  await speakWithPhonon(text, seg, speed, voiceId, lang);
 }
 
-// ── Supertonic 3 streaming ──
-// Track last audio playback promise to know when all chunks are done playing
-let lastAudioPromise = Promise.resolve();
+async function speakWithPhonon(text, seg, speed, voiceId, lang) {
+  const token = speakToken;
+  const index = currentSegmentIndex;
+  const alive = () => isSpeaking && token === speakToken;
 
-async function speakWithSupertonic(text, seg, speed, voiceId, lang) {
-  if (!isSpeaking) return;
-
+  let pcm;
   try {
-    const result = await ttsEngine.synthesizeStreaming(
-      text,
-      voiceId,
-      lang,
-      speed,
-      (chunkIndex, totalChunks, wavFloat32Array, duration, chunkText) => {
-        if (!isSpeaking) return;
-        
-        // Play audio chunk — chain to last, track as new last
-        if (wavFloat32Array) {
-          lastAudioPromise = lastAudioPromise.then(() => playAudioBuffer(wavFloat32Array));
-        }
-      },
-      (error, chunkIndex) => {
-        console.warn('[TTS] Chunk error:', error);
-        ttsEngine.handleCrash(error);
-      }
-    );
-
-    // Wait for all audio chunks to finish playing before next segment
-    await lastAudioPromise;
-
-    // After all chunks played, wait for pause then next segment
-    if (isSpeaking) {
-      currentSegmentIndex++;
-      const pauseTime = seg.pause || 200;
-      setTimeout(() => {
-        if (isSpeaking) speakCurrentSegment();
-      }, pauseTime);
-    }
-
+    const key = prefetchKey(index, voiceId, lang);
+    const pending = prefetch.get(key) || ttsEngine.synthesize(text, voiceId, lang);
+    prefetch.delete(key);
+    // Les segments suivants se génèrent pendant que celui-ci est généré puis lu
+    prefetchSegment(index + 1, lang);
+    prefetchSegment(index + 2, lang);
+    pcm = await pending;
+    if (!alive()) return;
+    if (!pcm) pcm = await ttsEngine.synthesize(text, voiceId, lang);
   } catch (error) {
-    console.error('[TTS] Streaming error:', error);
-    ttsEngine.handleCrash(error);
-    // Fallback to system
-    speakWithSystem(text, seg, speed);
+    if (!alive()) return;
+    ttsEngine.handleCrash(error, lang);
+    speakWithSystem(text, seg, speed, voiceId);
+    return;
   }
+  if (!alive() || !pcm) return;
+
+  setStatus(`🧠 Lecture (Phonon 40m | cache : ${ttsEngine.getStats().cacheSize} segments)`, CLS_OK);
+  await playAudioBuffer(pcm, speed);
+  if (!alive()) return;
+
+  currentSegmentIndex++;
+  setTimeout(() => { if (alive()) speakCurrentSegment(); }, seg.pause || 200);
 }
 
-// ── System TTS fallback ──
-function speakWithSystem(text, seg, speed) {
+// ── Repli : voix système ──
+function speakWithSystem(text, seg, speed, voiceId) {
+  const lang = ttsLang();
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.rate = speed;
-  utterance.lang = settings.lang === "en" ? "en-US" : "fr-FR";
+  utterance.lang = lang === 'en' ? 'en-US' : 'fr-FR';
 
-  const voiceNarratorName = document.getElementById('ttsVoice')?.value || '';
-  const allVoices = window.speechSynthesis.getVoices();
-
-  if (voiceNarratorName.startsWith('sys_')) {
-    const actualName = voiceNarratorName.slice(4);
-    const matchedVoice = allVoices.find(v => v.name === actualName);
-    if (matchedVoice) utterance.voice = matchedVoice;
+  if (voiceId && voiceId.startsWith('sys_')) {
+    const match = window.speechSynthesis.getVoices().find(v => v.name === voiceId.slice(4));
+    if (match) utterance.voice = match;
   }
 
+  const token = speakToken;
   utterance.onend = () => {
     currentAudioSource = null;
-    if (isSpeaking) {
+    if (isSpeaking && token === speakToken) {
       currentSegmentIndex++;
-      const pauseTime = seg.pause || 200;
-      setTimeout(() => {
-        speakCurrentSegment();
-      }, pauseTime);
+      setTimeout(() => { if (isSpeaking && token === speakToken) speakCurrentSegment(); }, seg.pause || 200);
     }
   };
-
   utterance.onerror = (err) => {
-    console.error("Speech Synthesis Error:", err);
+    console.error('Speech Synthesis Error:', err);
     stopSpeech();
   };
 
@@ -618,47 +505,27 @@ function speakWithSystem(text, seg, speed) {
 }
 
 // ──────────────────────────────────────────────────────────────
-// Stop speech
+// Arrêt
 // ──────────────────────────────────────────────────────────────
 
 export function stopSpeech() {
-  // Stop current Web Audio playback
-  if (currentSourceNode) {
-    try { currentSourceNode.stop(); } catch (e) { /* ignore */ }
-    currentSourceNode = null;
-  }
+  speakToken++;
+  prefetch.clear();
+  ttsEngine.stop();
 
-  // Close audio context to release resources
+  stopCurrentSource();
   if (audioContext && audioContext.state !== 'closed') {
     try { audioContext.close(); } catch (e) { /* ignore */ }
     audioContext = null;
   }
 
-  // Cancel system speech
-  if (currentAudioSource) {
-    currentAudioSource = null;
-  }
-  if (window.speechSynthesis) {
-    window.speechSynthesis.cancel();
-  }
-
-  // Reset audio promise chain
-  lastAudioPromise = Promise.resolve();
-
-  // Signal worker to stop current synthesis
-  if (ttsEngine.worker) {
-    ttsEngine.worker.postMessage({ type: 'stop' });
-  }
+  currentAudioSource = null;
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
 
   isSpeaking = false;
   ttsElements.forEach(el => el.classList.remove('tts-reading-block'));
-  
+
   const playBtn = document.getElementById('ttsPlay');
-  if (playBtn) playBtn.textContent = "▶ Lire";
-  
-  const statusEl = document.getElementById('ttsStatus');
-  if (statusEl) {
-    statusEl.textContent = "⏹ Lecture arrêtée";
-    statusEl.className = "tts-status text-muted text-xs mt-2 text-center";
-  }
+  if (playBtn) playBtn.textContent = '▶ Lire';
+  setStatus('⏹ Lecture arrêtée', CLS_MUTED);
 }
