@@ -1,9 +1,14 @@
-/* Outils de lecture : ergonomie compacte, cibles tactiles de 44 px */
+/* Outils de lecture : ergonomie, cibles tactiles de 44 px et plus */
 #readerHeader .btn {
   min-width: 44px; min-height: 44px; padding: 0 12px; font-size: 1.05rem;
-  display: inline-flex; align-items: center; justify-content: center;
+  display: inline-flex; align-items: center; justify-content: center; line-height: 1;
 }
 #readerHeader .reader-header-right { gap: 6px; }
+
+/* Icônes parfaitement centrées (styles.css définit .icon-btn en display:flex sans centrage) */
+.tool-form .icon-btn, .sel-btn, .tool-del {
+  display: inline-flex; align-items: center; justify-content: center; line-height: 1; padding: 0;
+}
 
 .sel-toolbar {
   position: fixed; z-index: 1100; display: flex; align-items: center; gap: 8px; padding: 6px 10px;
@@ -23,81 +28,124 @@
 
 .note-pop, .lookup-pop, .footnote-pop {
   position: fixed; z-index: 1100; background: var(--panel-bg); color: var(--text-color);
-  border: 1px solid var(--border-color); border-radius: 14px; padding: 12px;
+  border: 1px solid var(--border-color); border-radius: 14px; padding: 14px;
   box-shadow: 0 18px 48px rgba(15, 23, 42, .3);
 }
-.note-pop { display: flex; flex-direction: column; gap: 10px; }
+.note-pop { display: flex; flex-direction: column; gap: 12px; }
 .note-pop textarea {
-  width: 100%; resize: vertical; padding: 10px; font: inherit; font-size: 1rem; border-radius: 10px;
+  width: 100%; resize: vertical; padding: 12px; font: inherit; font-size: 1rem; border-radius: 10px;
   border: 1px solid var(--border-color); background: rgba(148, 163, 184, .1); color: var(--text-color);
 }
-.note-colors, .note-actions { display: flex; gap: 10px; align-items: center; }
+.note-colors, .note-actions { display: flex; gap: 12px; align-items: center; }
 .note-actions { justify-content: flex-end; }
-.note-actions .btn { min-height: 44px; min-width: 44px; }
+.note-actions .btn { min-height: 48px; min-width: 48px; }
 
 .lookup-pop, .footnote-pop {
-  left: 50%; bottom: 76px; transform: translateX(-50%); width: min(520px, calc(100vw - 16px));
+  left: 50%; bottom: 76px; transform: translateX(-50%); width: min(540px, calc(100vw - 16px));
 }
 .lookup-pop { max-height: 46vh; overflow: auto; }
-.footnote-pop { height: 240px; display: flex; flex-direction: column; }
+.footnote-pop { height: 260px; display: flex; flex-direction: column; }
 .footnote-pop .fn-body { flex: 1; min-height: 0; border-radius: 8px; overflow: hidden; background: #fff; }
 .footnote-pop foliate-view { display: block; width: 100%; height: 100%; }
-.pop-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-.pop-head strong { flex: 1; }
+.pop-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.pop-head strong { flex: 1; font-size: 1.05rem; }
 .lookup-target {
-  min-height: 36px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--border-color);
-  background: rgba(148, 163, 184, .12); color: var(--text-color); font-size: .85rem;
+  min-height: 40px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--border-color);
+  background: rgba(148, 163, 184, .12); color: var(--text-color); font-size: .9rem;
 }
-.pop-body { font-size: 1rem; line-height: 1.5; }
-.tool-quote { margin: 0 0 8px; padding-left: 10px; border-left: 3px solid var(--border-color); color: var(--text-muted); }
+.pop-body { font-size: 1.05rem; line-height: 1.6; }
+.tool-quote { margin: 0 0 10px; padding-left: 12px; border-left: 3px solid var(--border-color); color: var(--text-muted); }
 .tool-translation { font-weight: 600; }
-.tool-defs { padding-left: 20px; margin: 4px 0 8px; }
-.tool-link { color: var(--primary-color); font-size: .9rem; }
+.tool-defs { padding-left: 22px; margin: 6px 0 10px; display: flex; flex-direction: column; gap: 6px; }
+.tool-link { color: var(--primary-color); font-size: .95rem; }
 
-.tool-form { display: flex; gap: 6px; }
+.tool-form { display: flex; gap: 8px; align-items: stretch; }
 .tool-form input {
-  flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px; font: inherit; font-size: 1rem; border-radius: 10px;
+  flex: 1; min-width: 0; min-height: 48px; padding: 10px 14px; font: inherit; font-size: 1rem; border-radius: 12px;
   border: 1px solid var(--border-color); background: rgba(148, 163, 184, .1); color: var(--text-color);
 }
-.icon-btn {
-  min-width: 44px; min-height: 44px; border: 1px solid var(--border-color); border-radius: 10px;
-  background: rgba(148, 163, 184, .12); color: var(--text-color); font-size: 1.05rem; cursor: pointer;
+.tool-form .icon-btn {
+  min-width: 48px; min-height: 48px; border: 1px solid var(--border-color); border-radius: 12px;
+  background: rgba(148, 163, 184, .12); color: var(--text-color); font-size: 1.1rem; cursor: pointer;
 }
-.icon-btn:hover { background: rgba(148, 163, 184, .25); }
-.tool-status, .tool-empty { font-size: .85rem; color: var(--text-muted); margin: 8px 0; }
-.tool-title { font-size: 1rem; margin: 8px 0 4px; }
+.tool-form .icon-btn:hover { background: rgba(148, 163, 184, .25); }
+.tool-status, .tool-empty { font-size: .95rem; color: var(--text-muted); margin: 10px 0; }
+.tool-title { font-size: 1.1rem; margin: 10px 0 6px; }
 .tool-group {
-  font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
-  color: var(--text-muted); margin: 10px 0 4px;
+  font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
+  color: var(--text-muted); margin: 14px 0 6px;
 }
-.tool-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.tool-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
 
-.tool-tabs { display: flex; gap: 6px; }
+.tool-tabs { display: flex; gap: 8px; }
 .tool-tab {
-  flex: 1; min-height: 44px; border: 1px solid var(--border-color); border-radius: 10px;
-  background: rgba(148, 163, 184, .1); color: var(--text-color); font: inherit; font-weight: 600; cursor: pointer;
+  flex: 1; min-height: 48px; border: 1px solid var(--border-color); border-radius: 12px;
+  background: rgba(148, 163, 184, .1); color: var(--text-color); font: inherit; font-size: 1rem; font-weight: 600; cursor: pointer;
 }
 .tool-tab.active { background: var(--primary-color); border-color: var(--primary-color); color: #fff; }
-.tool-actions { display: flex; gap: 8px; margin-top: 12px; }
-.tool-actions .btn { flex: 1; min-height: 44px; }
+.tool-actions { display: flex; gap: 10px; margin-top: 16px; }
+.tool-actions .btn { flex: 1; min-height: 48px; font-size: .95rem; }
 
 .tool-row {
-  display: flex; align-items: stretch; gap: 6px; padding: 4px 8px; border: 1px solid var(--border-color);
-  border-radius: 10px; background: rgba(148, 163, 184, .08); color: var(--text-color); min-height: 44px;
+  display: flex; align-items: stretch; gap: 8px; padding: 6px 10px; border: 1px solid var(--border-color);
+  border-radius: 12px; background: rgba(148, 163, 184, .08); color: var(--text-color); min-height: 52px;
 }
 .tool-result { width: 100%; text-align: left; cursor: pointer; font: inherit; align-items: center; }
 .tool-main {
-  flex: 1; display: flex; flex-direction: column; gap: 2px; text-align: left; background: none; border: 0;
-  color: inherit; font: inherit; font-size: .9rem; cursor: pointer; padding: 4px 2px;
+  flex: 1; display: flex; flex-direction: column; gap: 4px; text-align: left; background: none; border: 0;
+  color: inherit; font: inherit; font-size: 1rem; cursor: pointer; padding: 6px 2px;
 }
-.tool-sub { font-size: .75rem; color: var(--text-muted); }
+.tool-sub { font-size: .8rem; color: var(--text-muted); }
 .tool-excerpt {
-  font-size: .9rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  font-size: .95rem; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
-.tool-note { font-size: .8rem; color: var(--text-muted); font-style: italic; }
+.tool-note { font-size: .85rem; color: var(--text-muted); font-style: italic; }
 .tool-color { width: 5px; border-radius: 3px; flex-shrink: 0; }
 .tool-del {
-  min-width: 44px; background: none; border: 0; cursor: pointer; color: var(--text-muted); font-size: 1rem;
+  min-width: 44px; background: none; border: 0; cursor: pointer; color: var(--text-muted); font-size: 1.05rem;
 }
 .tool-del:hover { color: #ef4444; }
 .tool-row mark { background: #facc15; color: #111; border-radius: 3px; padding: 0 2px; }
+
+/* ---------- Panneaux : plus d'air, un réglage par ligne ---------- */
+@media (min-width: 601px) {
+  .floating-panel { width: 440px; }
+}
+.panel-header { padding: 18px 20px; }
+.panel-header h3 { font-size: 1.1rem; }
+.close-panel-btn {
+  width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center;
+  line-height: 1; padding: 0; font-size: 1.2rem;
+}
+.panel-body { padding: 20px; gap: 16px; }
+.panel-section > summary { padding: 16px 18px; font-size: 1rem; }
+.section-body { padding: 4px 18px 22px; gap: 24px; }
+.control { gap: 10px; }
+.control label { font-size: .95rem; }
+.slider-row { grid-template-columns: 1fr; gap: 24px; }
+input[type='range'] { height: 8px; border-radius: 4px; }
+input[type='range']::-webkit-slider-thumb { width: 26px; height: 26px; }
+input[type='range']::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; }
+.floating-panel select {
+  min-height: 48px; font-size: 1rem; padding: 10px 40px 10px 14px; border-radius: 12px;
+}
+.toggle-list { gap: 6px; }
+.toggle-list label { min-height: 48px; font-size: 1rem; }
+.palette-details { padding: 12px 14px; }
+.palette-details summary { font-size: .95rem; min-height: 32px; display: flex; align-items: center; }
+.color-picker-grid { gap: 14px; }
+.color-picker-item input[type='color'] { height: 44px; }
+.floating-panel .btn { min-height: 48px; font-size: .95rem; }
+
+/* ---------- Sommaire : bordures nettes (les boutons gardaient l'ombre système) ---------- */
+.floating-panel .toc-item {
+  border: 1px solid var(--border-color) !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  min-height: 52px;
+  padding: 14px 16px !important;
+  margin-bottom: 10px !important;
+  font-size: 1rem !important;
+  line-height: 1.35 !important;
+}
+.toc-list { gap: 0; }
