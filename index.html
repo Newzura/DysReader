@@ -1,389 +1,362 @@
 <!doctype html>
-<html lang="fr" data-theme="dark">
+<html lang='fr' data-theme='dark'>
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset='utf-8'>
+  <meta name='viewport' content='width=device-width, initial-scale=1'>
   <title>DysReader EPUB</title>
-  <meta name="description" content="Lecteur EPUB ultra-moderne basé sur Foliate-JS avec aides visuelles dyslexiques.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;700&family=Lexend:wght@400;500;700&display=swap" rel="stylesheet">
-  <link href="assets/fonts/opendyslexic.css" rel="stylesheet">
-  <link rel="stylesheet" href="./assets/styles.css">
-  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
-  
+  <meta name='description' content='Lecteur EPUB ultra-moderne basé sur Foliate-JS avec aides visuelles dyslexiques.'>
+  <link rel='preconnect' href='https://fonts.googleapis.com'>
+  <link rel='preconnect' href='https://fonts.gstatic.com' crossorigin>
+  <link href='https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;700&family=Lexend:wght@400;500;700&display=swap' rel='stylesheet'>
+  <link href='assets/Fonts/opendyslexic.css' rel='stylesheet'>
+  <link rel='stylesheet' href='./assets/styles.css'>
+  <link rel='stylesheet' href='./assets/ui-refonte.css'>
+  <link rel='icon' type='image/x-icon' href='/favicon.ico' />
+
   <!-- Cross-Origin Isolation — enables SharedArrayBuffer for Web Worker + WASM multithreading -->
-  <script src="coi-serviceworker.js"></script>
-  
-  <style>
-    #fileInput, #importStateInput {
-      display: none !important;
-      visibility: hidden !important;
-      opacity: 0 !important;
-      position: absolute !important;
-      width: 0 !important;
-      height: 0 !important;
-      pointer-events: none !important;
-    }
-
-    /* Optimisation pour les écrans de smartphones (Android/iOS) */
-    @media (max-width: 600px) {
-      .library-container {
-        padding: 8px !important; /* Réduit les marges globales forcées sur les côtés */
-      }
-      .library-header {
-        gap: 8px !important;
-        padding: 10px 4px !important;
-      }
-      .library-brand h1 {
-        font-size: 1.2rem !important; /* Réduit un peu le titre DysReader */
-      }
-      /* On rend les boutons plus compacts en enlevant du padding et en baissant la police */
-      .library-header .btn {
-        padding: 6px 10px !important;
-        font-size: 0.8rem !important;
-        letter-spacing: 0 !important;
-      }
-      .library-header .icon-btn {
-        padding: 6px !important;
-        font-size: 0.9rem !important;
-      }
-      /* Ajustement de la zone des boutons pour qu'ils se serrent si besoin */
-      .library-header div[style*="display: flex"] {
-        gap: 6px !important;
-      }
-    }
-  </style>
+  <script src='coi-serviceworker.js'></script>
 </head>
-<body class="view-library">
-  <a class="skip-link" href="#main">Aller au lecteur</a>
+<body class='view-library'>
+  <a class='skip-link' href='#main'>Aller au lecteur</a>
 
-  <div id="libraryView" class="library-view">
-    <div class="library-container">
-      <header class="library-header">
-        <div class="library-brand">
-         <div class="logo">
-          <img src="/dysreader.png" alt="Logo DysReader" style="max-height: 48px; width: auto; object-fit: contain;">
+  <div id='libraryView' class='library-view'>
+    <div class='library-container'>
+      <header class='library-header'>
+        <div class='library-brand'>
+          <div class='logo'><img class='library-logo' src='/dysreader.png' alt='Logo DysReader'></div>
+          <h1>DysReader</h1>
         </div>
-        <h1>DysReader</h1>
-       </div>
-       
-       <div style="display: flex; align-items: center; gap: 12px;">
-         <button type="button" class="btn" onclick="const m = document.getElementById('aboutModal'); m.showModal(); m.scrollTop = 0;" style="cursor: pointer;">
-           ❓ À propos
-         </button>
-         <a href="https://github.com/Newzura/DysReader" target="_blank" rel="noopener noreferrer" class="btn" style="text-decoration: none;" title="Voir le code source">
-           ⭐ GitHub
-         </a>
-         <button id="themeToggle" class="icon-btn" type="button" aria-label="Basculer le thème">◐</button>
-       </div>
+        <div class='library-actions'>
+          <button id='btnAbout' type='button' class='btn'>❓ À propos</button>
+          <a href='https://github.com/Newzura/DysReader' target='_blank' rel='noopener noreferrer' class='btn' title='Voir le code source'>⭐ GitHub</a>
+          <button id='themeToggle' class='icon-btn' type='button' aria-label='Basculer le thème'>◐</button>
+        </div>
       </header>
 
-      <main class="library-grid">
-        <section class="card card-upload">
+      <main class='library-grid'>
+        <section class='card card-upload'>
           <h2>Nouveau document</h2>
-          <label class="upload" for="fileInput">
-            <input id="fileInput" type="file" accept=".epub,application/epub+zip">
-            <span class="upload-title">Charger un EPUB</span>
-            <span class="upload-subtitle">Glissez ou cliquez pour l'ajouter localement</span>
+          <label class='upload' for='fileInput'>
+            <input id='fileInput' type='file' accept='.epub,application/epub+zip'>
+            <span class='upload-title'>Charger un EPUB</span>
+            <span class='upload-subtitle'>Glissez ou cliquez pour l'ajouter localement</span>
           </label>
         </section>
 
-        <section class="card card-shelf">
-          <h2>Ma Bibliothèque locale</h2>
-          <div class="shelf-container">
-            <div id="bookShelf" class="book-shelf"></div>
+        <section class='card card-shelf'>
+          <div class='shelf-head'>
+            <h2>Ma bibliothèque <span id='shelfCount' class='badge'>0</span></h2>
+            <div class='shelf-tools'>
+              <input id='shelfSearch' type='search' placeholder='Rechercher un livre' aria-label='Rechercher un livre'>
+              <select id='shelfSort' aria-label='Trier la bibliothèque'>
+                <option value='recent'>Dernière lecture</option>
+                <option value='title'>Titre (A → Z)</option>
+                <option value='progress'>Progression</option>
+              </select>
+            </div>
+          </div>
+          <div class='shelf-container'>
+            <div id='bookShelf' class='book-shelf'></div>
           </div>
         </section>
 
-        <section class="card card-profile">
-          <h2>Profils de Lecture & Exports</h2>
-          <div class="presets-row">
-            <button id="presetComfort" class="btn">Preset confort</button>
-            <button id="presetAssist" class="btn">Preset assisté</button>
+        <section class='card card-profile'>
+          <h2>Profils de lecture & exports</h2>
+          <div class='presets-row'>
+            <button id='presetComfort' class='btn'>Preset confort</button>
+            <button id='presetAssist' class='btn'>Preset assisté</button>
           </div>
-          <div class="profile-actions">
-            <button id="exportStateBtn" class="btn">Exporter profil (JSON)</button>
-            <label class="btn file-btn-label">
+          <div class='profile-actions'>
+            <button id='exportStateBtn' class='btn'>Exporter profil (JSON)</button>
+            <label class='btn file-btn-label'>
               Importer profil (JSON)
-              <input id="importStateInput" type="file" accept=".json" style="display:none;">
+              <input id='importStateInput' type='file' accept='.json'>
             </label>
           </div>
-          <button id="convertPdfBtn" class="btn" style="margin-top: 12px; width: 100%;" type="button">📄 Exporter en PDF Dys</button>
+          <button id='convertPdfBtn' class='btn btn-block' type='button'>📄 Exporter en PDF Dys</button>
         </section>
       </main>
     </div>
   </div>
 
-  <div id="readerView" class="reader-view hidden">
-    <div id="headerTriggerZone" class="header-trigger-zone"></div>
+  <div id='readerView' class='reader-view hidden'>
+    <div id='headerTriggerZone' class='header-trigger-zone'></div>
 
-    <header id="readerHeader" class="reader-header reader-header-hidden">
-      <div class="reader-header-left">
-        <button id="btnBackToLibrary" class="btn" title="Retourner à la bibliothèque">← Bibliothèque</button>
+    <header id='readerHeader' class='reader-header reader-header-hidden'>
+      <div class='reader-header-left'>
+        <button id='btnBackToLibrary' class='btn' title='Retourner à la bibliothèque'>← Bibliothèque</button>
       </div>
-      <div class="reader-header-center">
-        <span id="readerBookTitle" class="reader-book-title">Titre du livre</span>
+      <div class='reader-header-center'>
+        <span id='readerBookTitle' class='reader-book-title'>Titre du livre</span>
       </div>
-      <div class="reader-header-right">
-        <button id="btnToggleToc" class="btn" title="Sommaire">Sommaire ≡</button>
-        <button id="btnToggleSettings" class="btn btn-primary" title="Ajustements Dys">Aa Réglages</button>
-        <button id="btnToggleTts" class="btn" title="Synthèse vocale">🔊 Voix</button>
+      <div class='reader-header-right'>
+        <button id='btnToggleToc' class='btn' title='Sommaire'>Sommaire ≡</button>
+        <button id='btnToggleSettings' class='btn btn-primary' title='Ajustements Dys'>Aa Réglages</button>
+        <button id='btnToggleTts' class='btn' title='Synthèse vocale'>🔊 Voix</button>
       </div>
     </header>
 
-    <main id="main" class="main-reader">
-      <div class="viewer-shell" id="viewerShell">
-        <div id="readingRuler" class="reading-ruler"></div>
-        
-        <div id="navOverlayLeft" class="nav-overlay nav-overlay-left">
-          <span class="nav-arrow">‹</span>
+    <main id='main' class='main-reader'>
+      <div class='viewer-shell' id='viewerShell'>
+        <div id='readingRuler' class='reading-ruler'></div>
+
+        <div id='navOverlayLeft' class='nav-overlay nav-overlay-left'>
+          <span class='nav-arrow'>‹</span>
         </div>
-        <div id="navOverlayRight" class="nav-overlay nav-overlay-right">
-          <span class="nav-arrow">›</span>
+        <div id='navOverlayRight' class='nav-overlay nav-overlay-right'>
+          <span class='nav-arrow'>›</span>
         </div>
-        
-        <div id="viewer" class="viewer" aria-label="Lecteur EPUB"></div>
+
+        <div id='viewer' class='viewer' aria-label='Lecteur EPUB'></div>
       </div>
     </main>
 
-    <footer id="readerFooter" class="reader-footer reader-footer-hidden">
-      <button id="btnFooterPrev" class="btn btn-footer" type="button">◀ Précédent</button>
-      <span id="locationInfo" class="location-info">-</span>
-      <button id="btnFooterNext" class="btn btn-footer" type="button">Suivant ▶</button>
+    <footer id='readerFooter' class='reader-footer reader-footer-hidden'>
+      <button id='btnFooterPrev' class='btn btn-footer' type='button'>◀ Précédent</button>
+      <span id='locationInfo' class='location-info'>-</span>
+      <button id='btnFooterNext' class='btn btn-footer' type='button'>Suivant ▶</button>
     </footer>
 
-    <div id="panelSettings" class="floating-panel hidden">
-      <div class="panel-header">
+    <div id='panelSettings' class='floating-panel hidden'>
+      <div class='panel-header'>
         <h3>Réglages de lecture</h3>
-        <button class="close-panel-btn" data-close="panelSettings">✕</button>
+        <button class='close-panel-btn' data-close='panelSettings' aria-label='Fermer'>✕</button>
       </div>
-      <div class="panel-body">
-        <div class="control">
-          <label for="fontSelect">Police de lecture</label>
-          <select id="fontSelect">
-            <option value="Dyslexie, sans-serif">Dyslexie (Locale)</option>
-            <option value="Atkinson Hyperlegible Next, Atkinson Hyperlegible, sans-serif">Atkinson Hyperlegible</option>
-            <option value="Lexend, sans-serif">Lexend</option>
-            <option value="OpenDyslexic, Open-Dyslexic, sans-serif">OpenDyslexic</option>
-            <option value="Arial, sans-serif">Arial</option>
-            <option value="Verdana, sans-serif">Verdana</option>
-          </select>
-        </div>
-        <div class="control">
-          <label for="themeSelect">Fond de lecture</label>
-          <select id="themeSelect">
-            <option value="paper">Papier (Blanc)</option>
-            <option value="kavita">Papier (Kavita)</option>
-            <option value="cream">Crème</option>
-            <option value="soft">Doux (Bleuté)</option>
-            <option value="dark">Sombre</option>
-          </select>
-        </div>
-        <div class="slider-row">
-          <div class="control">
-            <label for="fontSize">Taille <span id="fontSizeValue">120%</span></label>
-            <input id="fontSize" type="range" min="90" max="220" value="120">
-          </div>
-          <div class="control">
-            <label for="lineHeight">Interligne <span id="lineHeightValue">1.65</span></label>
-            <input id="lineHeight" type="range" min="120" max="240" value="165">
-          </div>
-        </div>
-        <div class="slider-row">
-          <div class="control">
-            <label for="letterSpacing">Interlettre <span id="letterSpacingValue">0.02em</span></label>
-            <input id="letterSpacing" type="range" min="0" max="12" value="2">
-          </div>
-          <div class="control">
-            <label for="columnWidth">Largeur ligne <span id="columnWidthValue">72ch</span></label>
-            <input id="columnWidth" type="range" min="40" max="220" value="72">
-          </div>
-        </div>
-        
-        <div class="toggle-list">
-          <label><input id="enableUiDysMode" type="checkbox"> Appliquer au menu</label>
-          <label><input id="enableColorize" type="checkbox" checked> Activer la colorisation</label>
-          <label><input id="enableSyllables" type="checkbox" checked> Alterner les syllabes</label>
-          <label><input id="enableDigraphs" type="checkbox" checked> Stabiliser les digrammes</label>
-          <label><input id="enableSilent" type="checkbox" checked> Griser les lettres muettes</label>
-          <label><input id="enableLineFocus" type="checkbox"> Focus ligne au survol</label>
-          <label><input id="enableRuler" type="checkbox"> Activer la règle de lecture</label>
-          <label><input id="enableNavOverlays" type="checkbox" checked> Zones de clic visibles (survol)</label>
-        </div>
+      <div class='panel-body'>
 
-        <div class="slider-row">
-          <div class="control">
-            <label for="modeSelect">Rendu</label>
-            <select id="modeSelect">
-              <option value="hybrid">Hybride</option>
-              <option value="syllables">Syllabes</option>
-              <option value="phonemes">Phonèmes</option>
-            </select>
-          </div>
-          <div class="control">
-            <label for="langSelect">Langue</label>
-            <select id="langSelect">
-              <option value="fr">Français</option>
-              <option value="en">Anglais</option>
-            </select>
-          </div>
-        </div>
-
-        <details class="palette-details">
-          <summary>Couleurs personnalisées</summary>
-          <div class="color-picker-grid">
-            <div class="color-picker-item">
-              <label for="colorSyl1">Syllabe 1</label>
-              <input type="color" id="colorSyl1" value="#2563eb">
+        <details class='panel-section' open>
+          <summary>Texte</summary>
+          <div class='section-body'>
+            <div class='control'>
+              <label for='fontSelect'>Police de lecture</label>
+              <select id='fontSelect'>
+                <option value='Dyslexie, sans-serif'>Dyslexie (Locale)</option>
+                <option value='Atkinson Hyperlegible Next, Atkinson Hyperlegible, sans-serif'>Atkinson Hyperlegible</option>
+                <option value='Lexend, sans-serif'>Lexend</option>
+                <option value='OpenDyslexic, Open-Dyslexic, sans-serif'>OpenDyslexic</option>
+                <option value='Arial, sans-serif'>Arial</option>
+                <option value='Verdana, sans-serif'>Verdana</option>
+              </select>
             </div>
-            <div class="color-picker-item">
-              <label for="colorSyl2">Syllabe 2</label>
-              <input type="color" id="colorSyl2" value="#dc2626">
+            <div class='slider-row'>
+              <div class='control'>
+                <label for='fontSize'>Taille <span id='fontSizeValue'>120%</span></label>
+                <input id='fontSize' type='range' min='90' max='220' value='120'>
+              </div>
+              <div class='control'>
+                <label for='lineHeight'>Interligne <span id='lineHeightValue'>1.65</span></label>
+                <input id='lineHeight' type='range' min='120' max='240' value='165'>
+              </div>
             </div>
-            <div class="color-picker-item">
-              <label for="colorDigraph">Digrammes</label>
-              <input type="color" id="colorDigraph" value="#16a34a">
-            </div>
-            <div class="color-picker-item">
-              <label for="colorSilent">Muettes</label>
-              <input type="color" id="colorSilent" value="#94a3b8">
+            <div class='slider-row'>
+              <div class='control'>
+                <label for='letterSpacing'>Interlettre <span id='letterSpacingValue'>0.02em</span></label>
+                <input id='letterSpacing' type='range' min='0' max='12' value='2'>
+              </div>
+              <div class='control'>
+                <label for='columnWidth'>Largeur ligne <span id='columnWidthValue'>72ch</span></label>
+                <input id='columnWidth' type='range' min='40' max='220' value='72'>
+              </div>
             </div>
           </div>
-          <button id="resetColorsBtn" class="btn" style="width:100%; margin-top:10px;" type="button">Réinitialiser</button>
         </details>
 
-        </div>
+        <details class='panel-section' open>
+          <summary>Fond et couleurs</summary>
+          <div class='section-body'>
+            <div class='control'>
+              <label for='themeSelect'>Fond de lecture</label>
+              <select id='themeSelect'>
+                <option value='paper'>Papier (Blanc)</option>
+                <option value='kavita'>Papier (Kavita)</option>
+                <option value='cream'>Crème</option>
+                <option value='soft'>Doux (Bleuté)</option>
+                <option value='dark'>Sombre</option>
+              </select>
+            </div>
+            <details class='palette-details'>
+              <summary>Couleurs personnalisées</summary>
+              <div class='color-picker-grid'>
+                <div class='color-picker-item'>
+                  <label for='colorSyl1'>Syllabe 1</label>
+                  <input type='color' id='colorSyl1' value='#2563eb'>
+                </div>
+                <div class='color-picker-item'>
+                  <label for='colorSyl2'>Syllabe 2</label>
+                  <input type='color' id='colorSyl2' value='#dc2626'>
+                </div>
+                <div class='color-picker-item'>
+                  <label for='colorDigraph'>Digrammes</label>
+                  <input type='color' id='colorDigraph' value='#16a34a'>
+                </div>
+                <div class='color-picker-item'>
+                  <label for='colorSilent'>Muettes</label>
+                  <input type='color' id='colorSilent' value='#94a3b8'>
+                </div>
+              </div>
+              <button id='resetColorsBtn' class='btn btn-block' type='button'>Réinitialiser</button>
+            </details>
+          </div>
+        </details>
+
+        <details class='panel-section' open>
+          <summary>Aides dyslexie</summary>
+          <div class='section-body'>
+            <div class='toggle-list'>
+              <label><input id='enableColorize' type='checkbox' checked> Activer la colorisation</label>
+              <label><input id='enableSyllables' type='checkbox' checked> Alterner les syllabes</label>
+              <label><input id='enableDigraphs' type='checkbox' checked> Stabiliser les digrammes</label>
+              <label><input id='enableSilent' type='checkbox' checked> Griser les lettres muettes</label>
+            </div>
+            <div class='slider-row'>
+              <div class='control'>
+                <label for='modeSelect'>Rendu</label>
+                <select id='modeSelect'>
+                  <option value='hybrid'>Hybride</option>
+                  <option value='syllables'>Syllabes</option>
+                  <option value='phonemes'>Phonèmes</option>
+                </select>
+              </div>
+              <div class='control'>
+                <label for='langSelect'>Langue</label>
+                <select id='langSelect'>
+                  <option value='fr'>Français</option>
+                  <option value='en'>Anglais</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details class='panel-section'>
+          <summary>Confort et navigation</summary>
+          <div class='section-body'>
+            <div class='toggle-list'>
+              <label><input id='enableLineFocus' type='checkbox'> Focus ligne au survol</label>
+              <label><input id='enableRuler' type='checkbox'> Activer la règle de lecture</label>
+              <label><input id='enableNavOverlays' type='checkbox' checked> Zones de clic visibles (survol)</label>
+              <label><input id='enableUiDysMode' type='checkbox'> Appliquer au menu</label>
+            </div>
+          </div>
+        </details>
+
+      </div>
     </div>
 
-    <div id="panelToc" class="floating-panel hidden">
-      <div class="panel-header">
+    <div id='panelToc' class='floating-panel hidden'>
+      <div class='panel-header'>
         <h3>Table des matières</h3>
-        <button class="close-panel-btn" data-close="panelToc">✕</button>
+        <button class='close-panel-btn' data-close='panelToc' aria-label='Fermer'>✕</button>
       </div>
-      <div id="toc" class="panel-body toc-list"></div>
+      <div id='toc' class='panel-body toc-list'></div>
     </div>
 
     <!-- Panneau de Synthèse Vocale 100% Libre & Local (Supertonic-3 90 Mo) -->
-    <div id="panelTts" class="floating-panel hidden">
-      <div class="panel-header">
+    <div id='panelTts' class='floating-panel hidden'>
+      <div class='panel-header'>
         <h3>Synthèse Vocale (Livre Audio HD)</h3>
-        <button class="close-panel-btn" data-close="panelTts">✕</button>
+        <button class='close-panel-btn' data-close='panelTts' aria-label='Fermer'>✕</button>
       </div>
-      <div class="panel-body">
-        <div class="action-grid" style="margin-top:0; display: flex; gap: 8px;">
-          <button id="ttsPlay" class="btn btn-primary flex-1" type="button">▶ Lire</button>
-          <button id="ttsStop" class="btn flex-1" type="button">■ Arrêter</button>
-        </div>
-        
-         <div id="ttsStatus" class="tts-status text-muted text-xs mt-2 text-center">
-           Moteur Supertonic-3 inactif.
+      <div class='panel-body'>
+        <div class='action-grid' style='margin-top:0; display: flex; gap: 8px;'>
+          <button id='ttsPlay' class='btn btn-primary flex-1' type='button'>▶ Lire</button>
+          <button id='ttsStop' class='btn flex-1' type='button'>■ Arrêter</button>
         </div>
 
-        <div id="ttsDownloadProgress" class="hidden" style="margin-top:8px;">
-          <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;" id="ttsDownloadStatus">Chargement...</div>
-          <div style="width: 100%; background: #e2e8f0; height: 6px; border-radius: 3px; overflow: hidden;">
-            <div id="ttsProgressBar" style="width: 0%; height: 100%; background: #2563eb; transition: width 0.2s;"></div>
+        <div id='ttsStatus' class='tts-status text-muted text-xs mt-2 text-center'>
+          Moteur Supertonic-3 inactif.
+        </div>
+
+        <div id='ttsDownloadProgress' class='hidden' style='margin-top:8px;'>
+          <div style='font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;' id='ttsDownloadStatus'>Chargement...</div>
+          <div style='width: 100%; background: #e2e8f0; height: 6px; border-radius: 3px; overflow: hidden;'>
+            <div id='ttsProgressBar' style='width: 0%; height: 100%; background: #2563eb; transition: width 0.2s;'></div>
           </div>
         </div>
 
-        <div class="action-grid" style="margin-top:8px; display: flex; gap: 8px;">
-          <button id="ttsDownloadBtn" class="btn btn-primary flex-1" type="button">⬇ Charger le modele (90 Mo)</button>
+        <div class='action-grid' style='margin-top:8px; display: flex; gap: 8px;'>
+          <button id='ttsDownloadBtn' class='btn btn-primary flex-1' type='button'>⬇ Charger le modele (90 Mo)</button>
         </div>
 
-        <div class="control" style="margin-top:12px;">
-          <label for="ttsVoice">Voix du Narrateur (le 'Je')</label>
-          <select id="ttsVoice" style="width:100%;"></select>
+        <div class='control' style='margin-top:12px;'>
+          <label for='ttsVoice'>Voix du Narrateur (le 'Je')</label>
+          <select id='ttsVoice' style='width:100%;'></select>
         </div>
 
-        <div class="control" style="margin-top:12px;">
-          <label for="ttsVoiceDialogue">Voix des Dialogues</label>
-          <select id="ttsVoiceDialogue" style="width:100%;">
-            <option value="auto" selected>Opposé automatique 👤</option>
+        <div class='control' style='margin-top:12px;'>
+          <label for='ttsVoiceDialogue'>Voix des Dialogues</label>
+          <select id='ttsVoiceDialogue' style='width:100%;'>
+            <option value='auto' selected>Opposé automatique 👤</option>
           </select>
         </div>
 
-        <div class="control" style="margin-top:12px;">
-          <label for="ttsRate">Vitesse de lecture <span id="ttsRateValue">1.0x</span></label>
-          <input id="ttsRate" type="range" min="5" max="20" value="10">
+        <div class='control' style='margin-top:12px;'>
+          <label for='ttsRate'>Vitesse de lecture <span id='ttsRateValue'>1.0x</span></label>
+          <input id='ttsRate' type='range' min='5' max='20' value='10'>
         </div>
       </div>
     </div>
 
   </div> <!-- Fermeture du reader-view -->
 
-  <div id="pdfModal" class="floating-panel hidden" style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 420px; z-index: 2000; box-shadow: 0 10px 40px rgba(0,0,0,0.25);">
-    <div class="panel-header">
+  <div id='pdfModal' class='floating-panel hidden' style='position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 420px; z-index: 2000; box-shadow: 0 10px 40px rgba(0,0,0,0.25);'>
+    <div class='panel-header'>
       <h3>Convertir un EPUB en PDF Dys</h3>
-      <button id="closePdfModal" class="close-panel-btn" type="button">✕</button>
+      <button id='closePdfModal' class='close-panel-btn' type='button' aria-label='Fermer'>✕</button>
     </div>
-    <div class="panel-body" style="display: flex; flex-direction: column; gap: 14px; padding: 16px;">
-      <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; margin: 0;">Sélectionnez un livre de votre bibliothèque locale ou chargez-en un nouveau depuis votre disque pour générer un fichier PDF haute-fidélité colorisé avec vos réglages de lecture actifs.</p>
-      
-      <div class="control">
-        <label for="pdfSelectBook" style="font-size: 0.75rem; font-weight: bold; margin-bottom: 4px; display: block;">1. Choisir un livre de la bibliothèque</label>
-        <select id="pdfSelectBook" style="width: 100%; margin-bottom: 8px;"></select>
-        <button id="btnConvertLocalPdf" class="btn btn-primary" style="width: 100%;" type="button">Convertir le livre sélectionné</button>
+    <div class='panel-body' style='display: flex; flex-direction: column; gap: 14px; padding: 16px;'>
+      <p style='font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; margin: 0;'>Sélectionnez un livre de votre bibliothèque locale ou chargez-en un nouveau depuis votre disque pour générer un fichier PDF haute-fidélité colorisé avec vos réglages de lecture actifs.</p>
+
+      <div class='control'>
+        <label for='pdfSelectBook' style='font-size: 0.75rem; font-weight: bold; margin-bottom: 4px; display: block;'>1. Choisir un livre de la bibliothèque</label>
+        <select id='pdfSelectBook' style='width: 100%; margin-bottom: 8px;'></select>
+        <button id='btnConvertLocalPdf' class='btn btn-primary' style='width: 100%;' type='button'>Convertir le livre sélectionné</button>
       </div>
-      
-      <div style="text-align: center; font-size: 0.75rem; color: var(--text-muted); border-bottom: 1px solid var(--border-color); line-height: 0.1em; margin: 15px 0;"><span style="background: var(--panel-bg); padding: 0 10px;">OU</span></div>
-      
-      <div class="control">
-        <label style="font-size: 0.75rem; font-weight: bold; margin-bottom: 6px; display: block;">2. Charger un livre depuis le disque</label>
-        <label class="btn file-btn-label" style="display: flex; width: 100%; text-align: center; justify-content: center; cursor: pointer; border: 1px dashed var(--border-color); background: var(--bg-color);">
+
+      <div style='text-align: center; font-size: 0.75rem; color: var(--text-muted); border-bottom: 1px solid var(--border-color); line-height: 0.1em; margin: 15px 0;'><span style='background: var(--panel-bg); padding: 0 10px;'>OU</span></div>
+
+      <div class='control'>
+        <label style='font-size: 0.75rem; font-weight: bold; margin-bottom: 6px; display: block;'>2. Charger un livre depuis le disque</label>
+        <label class='btn file-btn-label' style='display: flex; width: 100%; text-align: center; justify-content: center; cursor: pointer; border: 1px dashed var(--border-color); background: var(--bg-color);'>
           📁 Choisir un fichier EPUB...
-          <input id="pdfFileInput" type="file" accept=".epub,application/epub+zip" style="display:none;">
+          <input id='pdfFileInput' type='file' accept='.epub,application/epub+zip' style='display:none;'>
         </label>
       </div>
 
-      <div id="pdfProgressZone" class="hidden" style="margin-top: 4px; padding: 10px; background: rgba(0,0,0,0.03); border-radius: 6px; border: 1px solid var(--border-color);">
-        <div style="font-size: 0.75rem; font-weight: bold; margin-bottom: 6px;" id="pdfProgressStatus">Préparation...</div>
-        <div style="width: 100%; background: #e2e8f0; height: 6px; border-radius: 3px; overflow: hidden;">
-          <div id="pdfProgressBar" style="width: 0%; height: 100%; background: #2563eb; transition: width 0.2s;"></div>
+      <div id='pdfProgressZone' class='hidden' style='margin-top: 4px; padding: 10px; background: rgba(0,0,0,0.03); border-radius: 6px; border: 1px solid var(--border-color);'>
+        <div style='font-size: 0.75rem; font-weight: bold; margin-bottom: 6px;' id='pdfProgressStatus'>Préparation...</div>
+        <div style='width: 100%; background: #e2e8f0; height: 6px; border-radius: 3px; overflow: hidden;'>
+          <div id='pdfProgressBar' style='width: 0%; height: 100%; background: #2563eb; transition: width 0.2s;'></div>
         </div>
       </div>
     </div>
   </div>
 
-  <script src="assets/js/jszip.min.js"></script>
-  <script src="assets/js/html2canvas.min.js"></script>
-  <script src="assets/js/jspdf.umd.min.js"></script>
-  
-  <!-- ONNX Runtime Web pour TTS Supertonic 3 local -->
-   
-  <script type="module" src="assets/js/view.mjs"></script>
-  <script type="module" src="./assets/js/tts-engine.js"></script>
-  <script type="module" src="./assets/js/main.js"></script>
+  <script src='assets/js/jszip.min.js'></script>
+  <script src='assets/js/html2canvas.min.js'></script>
+  <script src='assets/js/jspdf.umd.min.js'></script>
 
-  <dialog id="aboutModal" style="border: 1px solid var(--border-color, rgba(255,255,255,0.1)); border-radius: 12px; padding: 20px; width: calc(100% - 32px); max-width: 500px; max-height: 85vh; overflow-y: auto; background: #1e1e1e; color: #fff; box-shadow: 0 10px 40px rgba(0,0,0,0.5); font-family: system-ui, -apple-system, sans-serif; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); margin: 0;">
-    <h2 style="margin-top: 0; font-size: 1.3rem; color: #fff; padding-bottom: 8px;">✨ Bienvenue sur DysReader !</h2>
-    
-    <p style="line-height: 1.6; opacity: 0.9; font-size: 0.95rem; margin-top: 10px;">
-      J'ai créé cet espace pour redonner le plaisir de lire sans effort. Que ce soit pour surmonter une <strong>dyslexie</strong> ou simplement pour soulager vos yeux après une longue journée sur les écrans, tout est pensé pour votre confort.
-    </p>
+  <script type='module' src='assets/js/view.mjs'></script>
+  <script type='module' src='./assets/js/tts-engine.js'></script>
+  <script type='module' src='./assets/js/main.js'></script>
 
-    <h3 style="font-size: 1.05rem; margin-top: 20px; margin-bottom: 8px; color: #60a5fa;">🌸 Ce que vous pouvez faire ici :</h3>
-    <ul style="margin: 0; padding-left: 20px; font-size: 0.9rem; line-height: 1.6; opacity: 0.9; list-style-type: '⚡ ';">
-      <li style="margin-bottom: 6px;"><strong>Lecture sur-mesure :</strong> Colorez les syllabes pour mieux découper les mots, mettez en avant les sons complexes et donnez moins d'importance aux lettres muettes.</li>
-      <li style="margin-bottom: 6px;"><strong>Option Audio :</strong> Vous pouvez activer une synthèse vocale pour écouter le texte et reposer vos yeux (c'est encore en phase de test, donc le rendu dépend beaucoup de votre appareil !).</li>
-      <li style="margin-bottom: 6px;"><strong>Polices et outils magiques :</strong> Activez des polices d'écriture hyper confortables (comme OpenDyslexic ou Lexend) et utilisez une règle de lecture pour ne jamais perdre le fil.</li>
-      <li style="margin-bottom: 6px;"><strong>Lecture classique :</strong> Toutes ces options sont désactivables en un clic pour retrouver une liseuse standard très épurée.</li>
+  <dialog id='aboutModal'>
+    <h2>✨ Bienvenue sur DysReader !</h2>
+    <p>J'ai créé cet espace pour redonner le plaisir de lire sans effort. Que ce soit pour surmonter une <strong>dyslexie</strong> ou simplement pour soulager vos yeux après une longue journée sur les écrans, tout est pensé pour votre confort.</p>
+
+    <h3>🌸 Ce que vous pouvez faire ici :</h3>
+    <ul>
+      <li><strong>Lecture sur-mesure :</strong> Colorez les syllabes pour mieux découper les mots, mettez en avant les sons complexes et donnez moins d'importance aux lettres muettes.</li>
+      <li><strong>Option Audio :</strong> Vous pouvez activer une synthèse vocale pour écouter le texte et reposer vos yeux (c'est encore en phase de test, donc le rendu dépend beaucoup de votre appareil !).</li>
+      <li><strong>Polices et outils magiques :</strong> Activez des polices d'écriture hyper confortables (comme OpenDyslexic ou Lexend) et utilisez une règle de lecture pour ne jamais perdre le fil.</li>
+      <li><strong>Lecture classique :</strong> Toutes ces options sont désactivables en un clic pour retrouver une liseuse standard très épurée.</li>
     </ul>
 
-    <p style="line-height: 1.6; opacity: 0.7; font-size: 0.85rem; margin-top: 22px; font-style: italic; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 12px;">
-      🔒 Vos livres restent strictement confidentiels et stockés sur votre appareil. C'est 100% gratuit, sans pub, et créé avec beaucoup de soin.
-    </p>
+    <p class='about-note'>🔒 Vos livres restent strictement confidentiels et stockés sur votre appareil. C'est 100% gratuit, sans pub, et créé avec beaucoup de soin.</p>
 
-    <div style="text-align: right; margin-top: 15px;">
-      <button onclick="document.getElementById('aboutModal').close()" class="btn" style="cursor: pointer; padding: 8px 16px;">C'est parti !</button>
-    </div>
+    <form method='dialog' class='about-actions'>
+      <button class='btn btn-primary'>C'est parti !</button>
+    </form>
   </dialog>
-
-  <style>
-    #aboutModal::backdrop {
-      background: rgba(0, 0, 0, 0.75);
-      backdrop-filter: blur(3px);
-    }
-  </style>
 </body>
 </html>
