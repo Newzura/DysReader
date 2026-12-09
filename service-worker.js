@@ -1,49 +1,35 @@
-const CACHE_NAME = "dysreader-v2";
-const ASSETS = [
-  "/",
-  "/index.html",
-  "/assets/styles.css",
-  "/dysreader.png",
-  "/Le-Petit-Prince.epub"
-];
+const CACHE_NAME = 'dysreader-v3';
+const SKIP_EXTENSIONS = ['.onnx', '.wasm', '.map'];
 
-// Installation & Caching des ressources
-self.addEventListener("install", (e) => {
+self.addEventListener('install', () => {
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS);
-    }).then(() => self.skipWaiting())
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
 
-// Nettoyage des anciens caches
-self.addEventListener("activate", (e) => {
-  e.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys.map((key) => {
-          if (key !== CACHE_NAME) {
-            return caches.delete(key);
-          }
-        })
-      );
-    }).then(() => self.clients.claim())
-  );
-});
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (req.headers.has('range')) return;
+  const path = url.pathname.toLowerCase();
+  if (SKIP_EXTENSIONS.some((ext) => path.endsWith(ext)) || path.includes('/models/')) return;
 
-// Stratégie d'interception (Network with Cache Fallback)
-self.addEventListener("fetch", (e) => {
   e.respondWith(
-    fetch(e.request).then((response) => {
-      // Met à jour le cache dynamiquement avec la réponse réseau fraîche
-      const responseClone = response.clone();
-      caches.open(CACHE_NAME).then((cache) => {
-        cache.put(e.request, responseClone);
-      });
-      return response;
-    }).catch(() => {
-      // Si réseau coupé (Offline), renvoie la ressource du cache
-      return caches.match(e.request);
-    })
+    fetch(req)
+      .then((res) => {
+        if (res.ok && res.type === 'basic') {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+        }
+        return res;
+      })
+      .catch(() => caches.match(req).then((hit) => hit || Response.error()))
   );
 });

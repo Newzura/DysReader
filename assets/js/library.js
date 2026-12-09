@@ -1,4 +1,4 @@
-import { saveBookToLocalDb, deleteBookFromLocalDb, getIndexedDbInstance } from './db.js';
+import { saveBookToLocalDb, getBookFromLocalDb, deleteBookFromLocalDb, getIndexedDbInstance } from './db.js';
 
 const PETIT_PRINCE_ID = 'petit_prince_demo_999';
 const SORT_KEY = 'dysreader_shelf_sort';
@@ -8,6 +8,7 @@ let currentBookId = null;
 let openedAt = 0;
 let shelf = [];
 let coverUrls = [];
+let coversRunning = false;
 let pendingProgress = null;
 let progressTimer = null;
 const shelfView = { query: '', sort: 'recent' };
@@ -98,6 +99,7 @@ async function extractCoverBlob(arrayBuffer) {
   canvas.width = width;
   canvas.height = height;
   canvas.getContext('2d').drawImage(bitmap, 0, 0, width, height);
+  bitmap.close();
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.82));
 }
 
@@ -190,21 +192,28 @@ function renderShelf() {
   items.forEach((x) => container.appendChild(buildCard(x)));
 }
 
-async function resolveCovers(list) {
-  for (const { id, data } of list) {
-    let blob = null;
-    try {
-      blob = await extractCoverBlob(data);
-    } catch (err) {
-      blob = null;
+async function resolveCovers(ids) {
+  if (coversRunning) return;
+  coversRunning = true;
+  try {
+    for (const id of ids) {
+      let blob = null;
+      try {
+        const record = await getBookFromLocalDb(id);
+        if (record && record.data) blob = await extractCoverBlob(record.data);
+      } catch (err) {
+        blob = null;
+      }
+      patchRecord(id, { cover: blob, coverChecked: true });
+      const entry = shelf.find((b) => b.id === id);
+      if (entry) {
+        entry.cover = blob;
+        entry.coverChecked = true;
+        if (blob) renderShelf();
+      }
     }
-    patchRecord(id, { cover: blob, coverChecked: true });
-    const entry = shelf.find((b) => b.id === id);
-    if (entry) {
-      entry.cover = blob;
-      entry.coverChecked = true;
-      if (blob) renderShelf();
-    }
+  } finally {
+    coversRunning = false;
   }
 }
 
@@ -221,7 +230,7 @@ export function loadBookShelf() {
     if (cursor) {
       const { data, ...meta } = cursor.value;
       found.push(meta);
-      if (!meta.coverChecked && data) missingCover.push({ id: meta.id, data });
+      if (!meta.coverChecked) missingCover.push(meta.id);
       cursor.continue();
     } else {
       shelf = found;
