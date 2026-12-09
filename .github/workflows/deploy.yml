@@ -1,8 +1,9 @@
-name: Deploy static content to Pages
+name: Deploy Pages (main + dev)
 
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "dev"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -20,29 +21,23 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+        with: { ref: main, path: main }
+      - uses: actions/checkout@v4
+        with: { ref: dev, path: dev }
+      - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build project
-        run: npm run build
-
-      - name: Setup Pages
-        uses: actions/configure-pages@v4
-
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: './dist'
-
-      - name: Deploy to GitHub Pages
-        id: deployment
+          cache: npm
+          cache-dependency-path: |
+            main/package-lock.json
+            dev/package-lock.json
+      - name: Build main (racine)
+        run: cd main && npm ci && npx vite build --base=/DysReader/ --outDir ../site --emptyOutDir
+      - name: Build dev (/dev/)
+        run: cd dev && npm ci && npx vite build --base=/DysReader/dev/ --outDir ../site/dev --emptyOutDir
+      - uses: actions/configure-pages@v4
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: ./site }
+      - id: deployment
         uses: actions/deploy-pages@v4
