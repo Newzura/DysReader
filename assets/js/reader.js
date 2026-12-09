@@ -59,8 +59,8 @@ export function injectIframeStyles(doc, opts, isIllustrationPage = false) {
   ` : `
     body {
       font-family: ${font} !important; font-size: ${size} !important; line-height: ${height} !important;
-      letter-spacing: ${spacing} !important; color: ${text} !important; padding: 40px 10% !important;
-      max-width: ${opts.columnWidth}ch !important; margin: 0 auto !important; transition: background-color 0.3s;
+      letter-spacing: ${spacing} !important; color: ${text} !important; padding: 40px 0 !important;
+      max-width: none !important; margin: 0 !important; transition: background-color 0.3s;
     }
   `;
 
@@ -68,6 +68,7 @@ export function injectIframeStyles(doc, opts, isIllustrationPage = false) {
     body *:not(.tts-reading-block):not(.syl-1):not(.syl-2):not(.silent):not(.digraph) { background-color: transparent !important; color: inherit !important; }
     .tts-reading-block { background-color: #fef08a !important; color: #000000 !important; border-radius: 4px; padding: 2px 4px; }
     ${bodyStyle}
+    body p, body li, body blockquote, body dd, body div { line-height: ${height} !important; }
     .syl-1 { color: ${opts.colorSyl1} !important; font-weight: 500; }
     .syl-2 { color: ${opts.colorSyl2} !important; font-weight: 500; }
     .digraph { text-decoration: underline; text-decoration-color: ${opts.colorDigraph}; text-decoration-thickness: 2px; }
@@ -163,6 +164,7 @@ export function applyAllSettings() {
   
   const maxInlineSizeValue = String(settings.columnWidth * 10) + 'px';
   view.setAttribute('max-inline-size', maxInlineSizeValue);
+  view.setAttribute('max-column-count', '1');
   view.setAttribute('gap', '5%');
   
   const isMobile = window.innerWidth <= 600;
@@ -248,6 +250,7 @@ export async function loadBookFromArrayBuffer(arrayBuffer, filename, savedPositi
   
   view.setAttribute('flow', settings.mode === 'scrolled' ? 'scrolled' : 'paginated');
   view.setAttribute('max-inline-size', `${settings.columnWidth * 10}px`);
+  view.setAttribute('max-column-count', '1');
   view.setAttribute('gap', '5%');
   const isMobile = window.innerWidth <= 600;
   view.setAttribute('margin', isMobile ? '20px' : '60px'); 
