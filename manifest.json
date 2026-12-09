@@ -1,0 +1,24 @@
+{
+  "short_name": "DysReader",
+  "name": "DysReader : Lecteur EPUB Dyslexie",
+  "description": "Lecteur d'eBooks EPUB gratuit doté d'aides visuelles et cognitives avancées pour les personnes dyslexiques.",
+  "icons": [
+    {
+      "src": "/dysreader.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/dysreader.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any maskable"
+    }
+  ],
+  "start_url": "/index.html",
+  "background_color": "#0f172a",
+  "theme_color": "#2563eb",
+  "display": "standalone",
+  "orientation": "portrait"
+}

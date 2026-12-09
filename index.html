@@ -8,9 +8,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;700&family=Lexend:wght@400;500;700&display=swap" rel="stylesheet">
-  <link href="https://fonts.cdnfonts.com/css/opendyslexic" rel="stylesheet">
+  <link href="assets/fonts/opendyslexic.css" rel="stylesheet">
   <link rel="stylesheet" href="./assets/styles.css">
   <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  
+  <!-- Cross-Origin Isolation — enables SharedArrayBuffer for Web Worker + WASM multithreading -->
+  <script src="coi-serviceworker.js"></script>
   
   <style>
     #fileInput, #importStateInput {
@@ -106,7 +109,7 @@
               <input id="importStateInput" type="file" accept=".json" style="display:none;">
             </label>
           </div>
-          <button id="convertPdfBtn" class="btn" style="margin-top: 12px; width: 100%; opacity: 0.5; cursor: not-allowed;" type="button" disabled title="Fonctionnalité en cours de maintenance">📄 PDF Dys (En cours de correction)</button>
+          <button id="convertPdfBtn" class="btn" style="margin-top: 12px; width: 100%;" type="button">📄 Exporter en PDF Dys</button>
         </section>
       </main>
     </div>
@@ -277,6 +280,17 @@
            Moteur Supertonic-3 inactif.
         </div>
 
+        <div id="ttsDownloadProgress" class="hidden" style="margin-top:8px;">
+          <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;" id="ttsDownloadStatus">Chargement...</div>
+          <div style="width: 100%; background: #e2e8f0; height: 6px; border-radius: 3px; overflow: hidden;">
+            <div id="ttsProgressBar" style="width: 0%; height: 100%; background: #2563eb; transition: width 0.2s;"></div>
+          </div>
+        </div>
+
+        <div class="action-grid" style="margin-top:8px; display: flex; gap: 8px;">
+          <button id="ttsDownloadBtn" class="btn btn-primary flex-1" type="button">⬇ Charger le modele (90 Mo)</button>
+        </div>
+
         <div class="control" style="margin-top:12px;">
           <label for="ttsVoice">Voix du Narrateur (le 'Je')</label>
           <select id="ttsVoice" style="width:100%;"></select>
@@ -331,12 +345,15 @@
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="assets/js/jszip.min.js"></script>
+  <script src="assets/js/html2canvas.min.js"></script>
+  <script src="assets/js/jspdf.umd.min.js"></script>
   
-  <script type="module" src="https://cdn.jsdelivr.net/npm/foliate-js@1.0.1/view.js"></script>
-  <script type="module" src="./assets/app.js"></script>
+  <!-- ONNX Runtime Web pour TTS Supertonic 3 local -->
+   
+  <script type="module" src="assets/js/view.mjs"></script>
+  <script type="module" src="./assets/js/tts-engine.js"></script>
+  <script type="module" src="./assets/js/main.js"></script>
 
   <dialog id="aboutModal" style="border: 1px solid var(--border-color, rgba(255,255,255,0.1)); border-radius: 12px; padding: 20px; width: calc(100% - 32px); max-width: 500px; max-height: 85vh; overflow-y: auto; background: #1e1e1e; color: #fff; box-shadow: 0 10px 40px rgba(0,0,0,0.5); font-family: system-ui, -apple-system, sans-serif; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); margin: 0;">
     <h2 style="margin-top: 0; font-size: 1.3rem; color: #fff; padding-bottom: 8px;">✨ Bienvenue sur DysReader !</h2>

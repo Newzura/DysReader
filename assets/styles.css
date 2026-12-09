@@ -427,8 +427,8 @@ body {
 /* --- BANDES DE NAVIGATION LATÉRALES (OVERLAYS 18%) --- */
 .nav-overlay {
   position: absolute;
-  top: 70px; /* Ajusté pour correspondre à la hauteur de 70px du header */
-  bottom: 60px; /* Ajusté pour correspondre à la hauteur de 60px du footer */
+  top: 70px; 
+  bottom: 60px; 
   width: 18%;
   display: flex;
   align-items: center;
@@ -505,11 +505,6 @@ body {
   top: 0;
   left: 0;
   width: 100%;
-  display: grid !important;
-  /* Grille asymétrique : le centre (1fr) prend tout l'espace libre */
-  grid-template-columns: auto 1fr auto !important; 
-  align-items: center !important;
-  padding: 0 20px !important;
   height: 70px !important;
   background: var(--panel-bg);
   border-bottom: 1px solid var(--border-color);
@@ -522,42 +517,53 @@ body {
 }
 
 .reader-header-left {
-  justify-self: start !important;
+  position: absolute !important;
+  left: 20px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  z-index: 10 !important;
   display: flex !important;
   align-items: center !important;
-  padding-right: 15px !important; /* Espace de sécurité avec le titre */
 }
 
 .reader-header-center {
-  justify-self: stretch !important; /* S'étire pour occuper tout l'espace libre au centre */
-  width: 100% !important;
+  position: absolute !important;
+  left: 50% !important;
+  top: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  /* Largeur maximale de sécurité pour empêcher les chevauchements */
+  width: auto !important;
+  max-width: calc(100% - 720px) !important; 
   display: flex !important;
-  justify-content: center !important; /* Centre horizontalement le texte dans cette zone */
+  justify-content: center !important;
   align-items: center !important;
+  z-index: 1 !important;
   overflow: hidden !important;
-  padding: 0 10px !important;
 }
 
 .reader-book-title {
   max-width: 100% !important;
   text-align: center !important;
   font-weight: 700 !important;
-  font-size: 1.05rem !important; /* Titre confortable */
+  font-size: 1.05rem !important;
   line-height: 1.25 !important;
   color: var(--text-color) !important;
-  white-space: normal !important; /* Autorise le retour à la ligne */
+  white-space: normal !important;
   overflow: hidden !important;
   display: -webkit-box !important;
-  -webkit-line-clamp: 2 !important; /* Wrap sur 2 lignes maximum */
+  -webkit-line-clamp: 2 !important;
   -webkit-box-orient: vertical !important;
 }
 
 .reader-header-right {
-  justify-self: end !important;
+  position: absolute !important;
+  right: 20px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  z-index: 10 !important;
   display: flex !important;
   gap: 8px !important;
   align-items: center !important;
-  padding-left: 15px !important; /* Espace de sécurité avec le titre */
 }
 
 /* ================= III. FENÊTRES FLOTTANTES ================= */
@@ -816,52 +822,39 @@ input[type="range"]::-webkit-slider-thumb {
     bottom: 60px !important;
   }
 
-  /* --- RECADRAGE DE L'EN-TÊTE MOBILE (MODE 2 LIGNES SÉPARÉES) --- */
+  /* --- RECADRAGE DE L'EN-TÊTE MOBILE --- */
   .reader-header {
     position: absolute !important;
     padding: 10px 8px !important;
-    height: auto !important; /* Hauteur dynamique */
-    min-height: 105px !important; /* Espace vertical suffisant */
-    display: grid !important;
     grid-template-areas: 
       "left right"
       "center center" !important;
-    grid-template-columns: 1fr auto !important;
-    grid-template-rows: auto auto !important;
-    row-gap: 8px !important; /* Évite la collision entre lignes */
+    grid-template-columns: auto minmax(0, 1fr) auto !important; 
+    height: auto !important; 
+    min-height: 105px !important;
+    display: grid !important; 
   }
   .reader-header-left {
+    position: static !important; 
+    transform: none !important; 
     grid-area: left !important;
     justify-self: start !important;
-    display: flex !important;
-    align-items: center !important;
-    padding-right: 0 !important;
   }
   .reader-header-center {
+    position: static !important; 
+    transform: none !important; 
     grid-area: center !important;
-    justify-self: stretch !important;
+    justify-self: center !important;
     width: 100% !important;
-    display: flex !important;
-    justify-content: center !important;
-    align-items: center !important;
-    padding: 0 !important;
-  }
-  .reader-book-title {
-    font-size: 0.90rem !important; /* Plus grand car il bénéficie de toute la largeur de l'écran */
-    line-height: 1.25 !important; 
-    text-align: center !important;
-    white-space: normal !important; 
-    display: -webkit-box !important;
-    -webkit-line-clamp: 2 !important; /* Autorise 2 lignes maximum */
-    -webkit-box-orient: vertical !important;
-    overflow: hidden !important;
+    max-width: 100% !important; 
+    padding: 0 8px !important;
   }
   .reader-header-right {
+    position: static !important; 
+    transform: none !important; 
     grid-area: right !important;
     justify-self: end !important;
-    display: flex !important;
     gap: 4px !important;
-    padding-left: 0 !important;
   }
   .reader-header-right .btn {
     padding: 6px 8px !important;
@@ -904,20 +897,19 @@ input[type="range"]::-webkit-slider-thumb {
   100% { opacity: 1; }
 }
 
-/* --- INTEGRATION DU BOUTON VOCAL ET CENTRAGE DE LA PAGINATION (STYLE KOBO) --- */
+/* --- INTEGRATION DU BOUTON VOCAL ET CENTRAGE DE LA PAGINATION --- */
 .reader-footer {
   position: fixed !important;
   bottom: 0;
   left: 0;
   width: 100%;
-  height: 60px; /* Agrandissement à 60px pour un meilleur rendu */
+  height: 60px; 
   border-top: 1px solid var(--border-color);
   background-color: var(--panel-bg);
   z-index: 1000;
   box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
   transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   display: grid !important;
-  /* Grille à 3 colonnes robuste pour éliminer définitivement tout risque de chevauchement */
   grid-template-columns: minmax(100px, 1fr) minmax(100px, auto) minmax(100px, 1fr) !important;
   align-items: center !important;
   padding: 0 20px !important;
@@ -938,10 +930,10 @@ input[type="range"]::-webkit-slider-thumb {
 }
 
 .location-info {
-  grid-column: 2 !important; /* Centré proprement sans absolute positioning */
+  grid-column: 2 !important; 
   justify-self: center !important;
   margin: 0 !important;
-  white-space: normal !important; /* Autorise le retour à la ligne */
+  white-space: normal !important; 
   text-align: center !important;
   z-index: 10;
   font-weight: 700;
@@ -949,7 +941,7 @@ input[type="range"]::-webkit-slider-thumb {
   color: var(--text-muted);
   pointer-events: none; 
   display: -webkit-box !important;
-  -webkit-line-clamp: 2 !important; /* Limite à deux lignes maximum */
+  -webkit-line-clamp: 2 !important; 
   -webkit-box-orient: vertical !important;
   overflow: hidden !important;
 }
@@ -974,6 +966,4 @@ input[type="range"]::-webkit-slider-thumb {
   margin-top: 10px !important;
   padding-top: 12px !important;
 }
-
-
-/* --- END OF FILE assets/styles.css --- */
+/* --- END OF FILE styles.css --- */
