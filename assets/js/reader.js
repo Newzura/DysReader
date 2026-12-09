@@ -12,6 +12,10 @@ let currentBookId = null;
 
 let readerCallbacks = {};
 
+function setAttr(target, name, value) {
+  if (target.getAttribute(name) !== value) target.setAttribute(name, value);
+}
+
 export function getActiveDoc() {
   return activeDocument;
 }
@@ -133,11 +137,11 @@ function updateLocationInfo(detail) {
     if (sectionIndex !== null) displayParts.push(`Chapitre ${sectionIndex}`);
     if (chapterPageStr) displayParts.push(chapterPageStr);
 
-    locationInfo.textContent = displayParts.length > 0 ? displayParts.join(' • ') : "-";
+    locationInfo.textContent = displayParts.length > 0 ? displayParts.join(' • ') : '-';
 
   } catch (err) {
     console.warn(err);
-    locationInfo.textContent = "-";
+    locationInfo.textContent = '-';
   }
 }
 
@@ -160,15 +164,21 @@ export function applyAllSettings() {
   if (!view) return;
 
   document.documentElement.style.setProperty('--column-width-css', `${settings.columnWidth}ch`);
-  view.setAttribute('flow', settings.mode === 'scrolled' ? 'scrolled' : 'paginated');
-  
+
+  const flow = settings.mode === 'scrolled' ? 'scrolled' : 'paginated';
   const maxInlineSizeValue = String(settings.columnWidth * 10) + 'px';
-  view.setAttribute('max-inline-size', maxInlineSizeValue);
-  view.setAttribute('max-column-count', '1');
-  view.setAttribute('gap', '5%');
-  
   const isMobile = window.innerWidth <= 600;
-  view.setAttribute('margin', isMobile ? '20px' : '60px');
+  const marginValue = isMobile ? '20px' : '60px';
+
+  // Le paginateur Foliate (view.renderer) lit ces attributs, pas l'élément foliate-view.
+  for (const target of [view, view.renderer]) {
+    if (!target) continue;
+    setAttr(target, 'flow', flow);
+    setAttr(target, 'max-inline-size', maxInlineSizeValue);
+    setAttr(target, 'max-column-count', '1');
+    setAttr(target, 'gap', '5%');
+    setAttr(target, 'margin', marginValue);
+  }
 
   const leftOverlay = document.getElementById('navOverlayLeft');
   const rightOverlay = document.getElementById('navOverlayRight');
@@ -225,8 +235,8 @@ export function resetReaderState() {
   view = null;
   activeDocument = null;
   activeBody = null;
-  document.getElementById("viewer").innerHTML = "";
-  document.getElementById("readerBookTitle").textContent = "";
+  document.getElementById('viewer').innerHTML = '';
+  document.getElementById('readerBookTitle').textContent = '';
   currentBookId = null;
 }
 
@@ -377,6 +387,6 @@ export async function loadBookFromArrayBuffer(arrayBuffer, filename, savedPositi
     document.getElementById('readerBookTitle').textContent = view.book.metadata.title || filename;
 
   } catch (err) {
-    console.error("Échec Foliate-JS", err);
+    console.error('Échec Foliate-JS', err);
   }
 }

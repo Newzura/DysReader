@@ -26,6 +26,9 @@
 .btn-block { width: 100%; margin-top: 12px; }
 @media (pointer: coarse) { .btn { min-height: 44px; } }
 
+/* La largeur est gérée par le paginateur Foliate (max-inline-size), pas par le conteneur */
+.viewer { max-width: none !important; }
+
 /* ---------- En-tête bibliothèque ---------- */
 .library-header { border-bottom: 0; padding: 4px 0 8px; gap: 12px; flex-wrap: wrap; }
 .library-brand h1 { font-size: 1.6rem; font-weight: 800; letter-spacing: -.01em; }
@@ -102,23 +105,26 @@
 .shelf-empty { grid-column: 1 / -1; text-align: center; padding: 36px 12px; color: var(--text-muted); font-size: .9rem; }
 
 /* ---------- Panneaux de réglages ---------- */
+/* NB : dans le lecteur, --bg-color est remplacé par la couleur du fond de lecture (souvent blanc).
+   Les panneaux n'utilisent donc que --panel-bg et des voiles semi-transparents. */
 @media (min-width: 601px) {
   .floating-panel { width: 400px; border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); }
 }
 .panel-header { flex-shrink: 0; background: var(--panel-bg); }
 .panel-body { gap: 10px; }
 .close-panel-btn { width: 36px; height: 36px; border-radius: 50%; }
-.close-panel-btn:hover { background: var(--bg-color); }
+.close-panel-btn:hover { background: rgba(148, 163, 184, .18); }
 
-.panel-section { border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-color); flex-shrink: 0; }
+.panel-section { border: 1px solid var(--border-color); border-radius: 12px; background: rgba(148, 163, 184, .08); flex-shrink: 0; }
 .panel-section > summary {
   list-style: none; cursor: pointer; padding: 12px 14px; font-size: .85rem; font-weight: 700;
-  display: flex; justify-content: space-between; align-items: center;
+  color: var(--text-color); display: flex; justify-content: space-between; align-items: center;
 }
 .panel-section > summary::-webkit-details-marker { display: none; }
 .panel-section > summary::after { content: '▾'; color: var(--text-muted); transition: transform .2s; }
 .panel-section[open] > summary::after { transform: rotate(180deg); }
 .section-body { padding: 2px 14px 14px; display: flex; flex-direction: column; gap: 14px; }
+.floating-panel .control label, .floating-panel .toggle-list label { color: var(--text-color); }
 
 input[type='range']::-webkit-slider-thumb { width: 20px; height: 20px; }
 input[type='range']::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--primary-color); border: 2px solid var(--panel-bg); }
@@ -136,7 +142,7 @@ input[type='range']::-moz-range-thumb { width: 20px; height: 20px; border-radius
 .toggle-list input[type='checkbox']:checked { background: var(--primary-color); }
 .toggle-list input[type='checkbox']:checked::after { transform: translateX(16px); }
 
-.palette-details { background: var(--panel-bg); }
+.palette-details { background: transparent; }
 
 /* ---------- Fenêtre À propos ---------- */
 #aboutModal {
