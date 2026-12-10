@@ -3,7 +3,6 @@ import { saveBookToLocalDb, getBookFromLocalDb, deleteBookFromLocalDb, getIndexe
 const PETIT_PRINCE_ID = 'petit_prince_demo_999';
 const SORT_KEY = 'dysreader_shelf_sort';
 const SESSION_KEY = 'dysreader_session';
-const SESSION_MAX_AGE = 12 * 60 * 60 * 1000;
 const COVER_VERSION = 2;
 const MIN_COVER_BYTES = 10 * 1024;
 const COVER_WORDS = ['cover', 'couv'];
@@ -52,7 +51,7 @@ function patchRecord(id, patch) {
 
 function touchSession(id) {
   try {
-    localStorage.setItem(SESSION_KEY, JSON.stringify({ id, t: Date.now() }));
+    localStorage.setItem(SESSION_KEY, JSON.stringify({ id }));
   } catch (err) {
     // stockage indisponible
   }
@@ -73,7 +72,7 @@ function restoreSession(records) {
     const raw = localStorage.getItem(SESSION_KEY);
     if (!raw) return;
     const session = JSON.parse(raw);
-    if (!session || !session.id || Date.now() - (session.t || 0) > SESSION_MAX_AGE) {
+    if (!session || !session.id) {
       clearSession();
       return;
     }
@@ -489,7 +488,6 @@ new MutationObserver(() => {
   const isLibrary = document.body.classList.contains('view-library');
   if (isLibrary && !wasLibrary) {
     flushProgress();
-    clearSession();
     loadBookShelf();
   }
   wasLibrary = isLibrary;
