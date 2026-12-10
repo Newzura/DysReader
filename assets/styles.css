@@ -1076,10 +1076,17 @@ input[type="range"]::-webkit-slider-thumb {
   max-width: 90vw;
   max-height: 90vh;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  background: var(--panel-bg);
+  color: var(--text-color);
 }
 
 .modal::backdrop {
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(0, 0, 0, 0.6);
   backdrop-filter: blur(4px);
 }
 
@@ -1087,6 +1094,7 @@ input[type="range"]::-webkit-slider-thumb {
   background: var(--panel-bg);
   border-radius: var(--border-radius);
   overflow: hidden;
+  color: var(--text-color);
 }
 
 .modal-header {
@@ -1095,12 +1103,14 @@ input[type="range"]::-webkit-slider-thumb {
   align-items: center;
   padding: 16px 20px;
   border-bottom: 1px solid var(--border-color);
+  background: var(--panel-bg);
 }
 
 .modal-header h3 {
   margin: 0;
   font-size: 1.1rem;
   font-weight: 700;
+  color: var(--text-color);
 }
 
 .close-modal-btn {
@@ -1119,6 +1129,8 @@ input[type="range"]::-webkit-slider-thumb {
 
 .modal-body {
   padding: 20px;
+  background: var(--panel-bg);
+  color: var(--text-color);
 }
 
 /* Modal "Aller à" */
@@ -1134,10 +1146,12 @@ input[type="range"]::-webkit-slider-thumb {
   gap: 8px;
   cursor: pointer;
   font-size: 0.9rem;
+  color: var(--text-color);
 }
 
 .radio-option input[type="radio"] {
   cursor: pointer;
+  accent-color: var(--primary-color);
 }
 
 .go-to-input {
@@ -1157,16 +1171,51 @@ input[type="range"]::-webkit-slider-thumb {
   color: var(--text-color);
 }
 
+.go-to-input input[type="number"]:focus {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
 .go-to-input span {
   font-size: 1rem;
   font-weight: 600;
-  color: var(--text-muted);
+  color: var(--text-color);
 }
 
 .go-to-actions {
   display: flex;
   gap: 12px;
   justify-content: flex-end;
+}
+
+.go-to-actions .btn {
+  padding: 10px 20px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border-radius: var(--border-radius);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.go-to-actions .btn:not(.btn-primary) {
+  background: var(--bg-color);
+  color: var(--text-color);
+  border: 1px solid var(--border-color);
+}
+
+.go-to-actions .btn:not(.btn-primary):hover {
+  background: var(--border-color);
+}
+
+.go-to-actions .btn-primary {
+  background: var(--primary-color);
+  color: white;
+  border: 1px solid var(--primary-color);
+}
+
+.go-to-actions .btn-primary:hover {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
 }
 
 /* Modal Raccourcis clavier */
@@ -1197,11 +1246,63 @@ input[type="range"]::-webkit-slider-thumb {
   font-weight: 600;
   min-width: 60px;
   text-align: center;
+  color: var(--text-color);
 }
 
 .shortcut-item span {
   flex: 1;
   font-size: 0.9rem;
+  color: var(--text-color);
+}
+
+/* Thème sombre pour les modals */
+[data-theme="dark"] .modal {
+  background: var(--panel-bg);
+  color: var(--text-color);
+}
+
+[data-theme="dark"] .modal-content {
+  background: var(--panel-bg);
+  color: var(--text-color);
+}
+
+[data-theme="dark"] .modal-header {
+  background: var(--panel-bg);
+  border-bottom-color: var(--border-color);
+}
+
+[data-theme="dark"] .modal-header h3 {
+  color: var(--text-color);
+}
+
+[data-theme="dark"] .modal-body {
+  background: var(--panel-bg);
+  color: var(--text-color);
+}
+
+[data-theme="dark"] .go-to-input input[type="number"] {
+  background: var(--bg-color);
+  color: var(--text-color);
+  border-color: var(--border-color);
+}
+
+[data-theme="dark"] .go-to-actions .btn:not(.btn-primary) {
+  background: var(--bg-color);
+  color: var(--text-color);
+  border-color: var(--border-color);
+}
+
+[data-theme="dark"] .go-to-actions .btn:not(.btn-primary):hover {
+  background: var(--border-color);
+}
+
+[data-theme="dark"] .shortcut-item kbd {
+  background: var(--bg-color);
+  color: var(--text-color);
+  border-color: var(--border-color);
+}
+
+[data-theme="dark"] .shortcut-item span {
   color: var(--text-color);
 }
 
