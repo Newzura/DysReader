@@ -15,15 +15,15 @@
 - [x] Garder panelSearch et panelNotes séparées
 
 ## Phase 4 : Bibliothèque
-- [ ] Étagère pleine largeur
-- [ ] FAB "+" pour upload
-- [ ] Drag & drop sur toute la zone
+- [x] Étagère pleine largeur
+- [x] FAB "+" pour upload
+- [x] Drag & drop sur toute la zone
 
 ## Phase 5 : Modal raccourcis clavier
 - [x] Créer modal avec tous les raccourcis
 - [x] Bouton `?` dans header pour l'ouvrir
 
 ## Phase 6 : Tests et polish
-- [ ] Tester responsive mobile
-- [ ] Vérifier transitions et animations
-- [ ] Commit et push
+- [x] Tester responsive mobile
+- [x] Vérifier transitions et animations
+- [x] Commit et push
