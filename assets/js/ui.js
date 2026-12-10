@@ -291,5 +291,17 @@ export function initUIElements() {
     settings.enableSilent = true; settings.mode = 'hybrid';
     syncSettingsToUI();
   });
+
+  // Échap : fermer d'abord un panneau ouvert, sinon masquer les menus
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    // Ne pas interférer si un dialog natif est ouvert
+    if (document.querySelector('dialog[open]')) return;
+    if (isAnyPanelOpen()) {
+      hideAllPanels();
+    } else if (isMenuOpen()) {
+      hideMenus();
+    }
+  });
 }
 // --- END OF FILE assets/ui.js ---

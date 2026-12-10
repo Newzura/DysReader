@@ -499,7 +499,8 @@ bindShelfUi();
 
 export function initFileLoader() {
   const fileInput = document.getElementById('fileInput');
-  const uploadLabel = document.querySelector('.upload');
+  const fabAddBook = document.getElementById('fabAddBook');
+  const libraryView = document.getElementById('libraryView');
 
   function handleFile(file) {
     if (!file) return;
@@ -524,6 +525,14 @@ export function initFileLoader() {
     reader.readAsArrayBuffer(file);
   }
 
+  // Gestion du FAB
+  if (fabAddBook) {
+    fabAddBook.addEventListener('click', () => {
+      if (fileInput) fileInput.click();
+    });
+  }
+
+  // Gestion du fileInput
   if (fileInput) {
     fileInput.addEventListener('change', (e) => {
       handleFile(e.target.files[0]);
@@ -531,28 +540,37 @@ export function initFileLoader() {
     });
   }
 
-  if (uploadLabel) {
+  // Drag & drop sur toute la zone de la bibliothèque
+  if (libraryView) {
     ['dragenter', 'dragover'].forEach((eventName) => {
-      uploadLabel.addEventListener(eventName, (e) => {
+      libraryView.addEventListener(eventName, (e) => {
         e.preventDefault();
         e.stopPropagation();
-        uploadLabel.style.borderColor = 'var(--primary-color)';
-        uploadLabel.style.backgroundColor = 'var(--primary-bg-light)';
+        libraryView.style.outline = '3px dashed var(--primary-color)';
+        libraryView.style.outlineOffset = '-10px';
       }, false);
     });
 
     ['dragleave', 'drop'].forEach((eventName) => {
-      uploadLabel.addEventListener(eventName, (e) => {
+      libraryView.addEventListener(eventName, (e) => {
         e.preventDefault();
         e.stopPropagation();
-        uploadLabel.style.borderColor = 'var(--border-color)';
-        uploadLabel.style.backgroundColor = 'var(--bg-color)';
+        libraryView.style.outline = 'none';
+        libraryView.style.outlineOffset = '0';
       }, false);
     });
 
-    uploadLabel.addEventListener('drop', (e) => {
+    libraryView.addEventListener('drop', (e) => {
       const files = e.dataTransfer.files;
-      if (files && files.length > 0) handleFile(files[0]);
+      if (files && files.length > 0) {
+        // Vérifier que c'est un fichier EPUB
+        const file = files[0];
+        if (file.name.endsWith('.epub') || file.type === 'application/epub+zip') {
+          handleFile(file);
+        } else {
+          alert('Seuls les fichiers EPUB sont supportés.');
+        }
+      }
     }, false);
   }
 }

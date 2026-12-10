@@ -33,17 +33,9 @@
         </div>
       </header>
 
-      <main class='library-grid'>
-        <section class='card card-upload'>
-          <h2>Nouveau document</h2>
-          <label class='upload' for='fileInput'>
-            <input id='fileInput' type='file' accept='.epub,application/epub+zip'>
-            <span class='upload-title'>Charger un EPUB</span>
-            <span class='upload-subtitle'>Glissez ou cliquez pour l'ajouter localement</span>
-          </label>
-        </section>
-
-        <section class='card card-shelf'>
+      <main class='library-main'>
+        <!-- Étagère pleine largeur -->
+        <section class='shelf-section'>
           <div class='shelf-head'>
             <h2>Ma bibliothèque <span id='shelfCount' class='badge'>0</span></h2>
             <div class='shelf-tools'>
@@ -60,7 +52,8 @@
           </div>
         </section>
 
-        <section class='card card-profile'>
+        <!-- Profil et exports -->
+        <section class='profile-section'>
           <h2>Profils de lecture & exports</h2>
           <div class='presets-row'>
             <button id='presetComfort' class='btn'>Preset confort</button>
@@ -76,6 +69,14 @@
           <button id='convertPdfBtn' class='btn btn-block' type='button'>📄 Exporter en PDF Dys</button>
         </section>
       </main>
+
+      <!-- FAB pour ajouter un livre -->
+      <button id='fabAddBook' class='fab' type='button' aria-label='Ajouter un livre' title='Ajouter un livre'>
+        <span class='fab-icon'>+</span>
+      </button>
+      
+      <!-- Input file caché -->
+      <input id='fileInput' type='file' accept='.epub,application/epub+zip' style='display: none;'>
     </div>
   </div>
 
