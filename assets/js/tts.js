@@ -84,35 +84,31 @@ export function normaliserTextePourTTS(text, lang) {
 function segmenterTexteAvecPauses(text) {
   const segments = [];
   if (!text) return segments;
+  const mainSpeaking = /dis-je|répondis-je|demandai-je|s'exclamai-je/i.test(text);
 
   const parts = text.split(/(—\s*[^—«»"]+|«[^»]+»|"[^"]+")/g);
   parts.forEach(part => {
-    const trimmedPart = part.trim();
-    if (!trimmedPart) return;
+    const trimmed = part.trim();
+    if (!trimmed) return;
+    const isDialogue = /^(—|«|")/.test(trimmed);
+    const speaker = (isDialogue && !mainSpeaking) ? 'secondary' : 'main';
 
-    const isDialogue = trimmedPart.startsWith('—') || trimmedPart.startsWith('«') || trimmedPart.startsWith('"');
-    const isMainSpeaking = isDialogue && /dis-je|répondis-je|demandai-je|s'exclamai-je/i.test(text);
-    const speaker = isMainSpeaking || !isDialogue ? 'main' : 'secondary';
+    // Phrases entières : le modèle a besoin de la phrase pour poser l'intonation
+    const sentences = (trimmed.match(/[^.!?…]+[.!?…]*["»”)]*/g) || [trimmed])
+      .map(s => s.trim()).filter(Boolean);
 
-    const subParts = trimmedPart.split(/([,;:!?.]|—)/g);
-    let currentText = '';
-
-    subParts.forEach(sub => {
-      if (!sub) return;
-      currentText += sub;
-      const symbol = sub.trim();
-      if ([',', ';', ':', '!', '?', '.', '—'].includes(symbol)) {
-        let pauseDuration = 250;
-        if (symbol === '.' || symbol === '?' || symbol === '!') pauseDuration = 500;
-        else if (symbol === ';' || symbol === ':') pauseDuration = 300;
-        else if (symbol === '—') pauseDuration = 350;
-        segments.push({ text: currentText.trim(), speaker, pause: pauseDuration });
-        currentText = '';
-      }
+    let buf = '';
+    const flush = (pause) => {
+      if (buf.trim()) segments.push({ text: buf.trim(), speaker, pause });
+      buf = '';
+    };
+    sentences.forEach(sent => {
+      buf = buf ? buf + ' ' + sent : sent;
+      const ends = /[.!?…]["»”)]*$/.test(sent);
+      if (ends && buf.length >= 40) flush(450);
+      else if (buf.length > 240) flush(150);
     });
-    if (currentText.trim()) {
-      segments.push({ text: currentText.trim(), speaker, pause: 150 });
-    }
+    flush(450);
   });
   return segments.filter(s => s.text.length > 0);
 }
