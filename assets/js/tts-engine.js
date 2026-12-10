@@ -22,13 +22,29 @@ export const TTS_CONFIG = {
 export const PHONON_VOICES = {
   fr: [
     { id: 'Augustin', label: 'Augustin (Masculin)', gender: 'M', file: 'Tek4tJXiX6_yvXq7' },
+    { id: 'Arnaud', label: 'Arnaud (Masculin)', gender: 'M', file: 'aXMVwiUhITMrwPzd' },
+    { id: 'Jules', label: 'Jules (Masculin)', gender: 'M', file: 'YKeBw3OV1RgpdhLh' },
+    { id: 'Baptiste', label: 'Baptiste (Masculin)', gender: 'M', file: 'rqqeErpASHVQXHDd' },
+    { id: 'Lucien', label: 'Lucien (Masculin)', gender: 'M', file: 'LIv4NaG8ay4Mhqtd' },
+    { id: 'Marius', label: 'Marius (Masculin)', gender: 'M', file: 'biuhvu17TxVKOcyy' },
     { id: 'Noemie', label: 'Noémie (Féminine)', gender: 'F', file: 'FXxJ9mANRq6BCTX5' },
     { id: 'Helene', label: 'Hélène (Féminine)', gender: 'F', file: 'Vvakv7iWZCUrBooR' },
-    { id: 'Jules', label: 'Jules (Masculin)', gender: 'M', file: 'YKeBw3OV1RgpdhLh' }
+    { id: 'Coralie', label: 'Coralie (Féminine)', gender: 'F', file: 'ZeSg853xFACESHHI' },
+    { id: 'Tiphaine', label: 'Tiphaine (Féminine)', gender: 'F', file: '0fvH6XAKvA748v2v' },
+    { id: 'Maelys', label: 'Maëlys (Féminine)', gender: 'F', file: 's048cR1l2Jmu4k3B' },
+    { id: 'Orianne', label: 'Orianne (Féminine)', gender: 'F', file: 'TUk4X11S6UytB3G6' },
+    { id: 'Solene', label: 'Solène (Féminine)', gender: 'F', file: 'YhIHaAfQ0cQPDV9R' },
+    { id: 'Ninon', label: 'Ninon (Féminine)', gender: 'F', file: 'qtPlUYAZ4EJDuWMm' },
+    { id: 'Lilou', label: 'Lilou (Féminine)', gender: 'F', file: '4iKxBtHBRzr1YOph' }
   ],
   en: [
     { id: 'Easton', label: 'Easton (Male)', gender: 'M', file: 'LMDIYE0Oa377Qh6Z' },
-    { id: 'Zoey', label: 'Zoey (Female)', gender: 'F', file: 'NbpkqMVS3CJeq2j8' }
+    { id: 'Micah', label: 'Micah (Male)', gender: 'M', file: '40QrMVgAxFiUnP9f' },
+    { id: 'Trevor', label: 'Trevor (Male)', gender: 'M', file: '0zLApsZfVLLNaEGl' },
+    { id: 'Zoey', label: 'Zoey (Female)', gender: 'F', file: 'NbpkqMVS3CJeq2j8' },
+    { id: 'Juniper', label: 'Juniper (Female)', gender: 'F', file: 'NIWIOv5vTi5eRMj8' },
+    { id: 'Everly', label: 'Everly (Female)', gender: 'F', file: 'vjFyp2BcCyTlUmYb' },
+    { id: 'Harper', label: 'Harper (Female)', gender: 'F', file: '4SZHfMpw-p46Ywgs' }
   ]
 };
 
@@ -160,7 +176,7 @@ export class TTS_Engine {
     this.aborts.add(ac);
     try {
       const chunks = [];
-      for await (const pcm of tts.stream(text, { voice, signal: ac.signal })) chunks.push(pcm);
+      for await (const pcm of tts.stream(text, { voice, temperature: 0.5, signal: ac.signal })) chunks.push(pcm);
       if (ac.signal.aborted) return null;
       const out = concatPcm(chunks);
       this.cache.set(key, out);
