@@ -84,15 +84,18 @@
 
     <header id='readerHeader' class='reader-header reader-header-hidden'>
       <div class='reader-header-left'>
-        <button id='btnBackToLibrary' class='btn' title='Retourner à la bibliothèque'>← Bibliothèque</button>
+        <button id='btnBackToLibrary' class='btn btn-icon' title='Retour à la bibliothèque' aria-label='Retour à la bibliothèque'>←</button>
       </div>
       <div class='reader-header-center'>
         <span id='readerBookTitle' class='reader-book-title'>Titre du livre</span>
       </div>
       <div class='reader-header-right'>
-        <button id='btnToggleToc' class='btn' title='Sommaire'>Sommaire ≡</button>
-        <button id='btnToggleSettings' class='btn btn-primary' title='Ajustements Dys'>Aa Réglages</button>
-        <button id='btnToggleTts' class='btn' title='Synthèse vocale'>🔊 Voix</button>
+        <button id='btnToggleToc' class='btn btn-icon' title='Sommaire' aria-label='Sommaire'>☰</button>
+        <button id='btnToggleSettings' class='btn btn-icon btn-primary' title='Réglages' aria-label='Réglages'>Aa</button>
+        <button id='btnToggleTts' class='btn btn-icon' title='Voix' aria-label='Voix'>🔊</button>
+        <button id='btnToggleSearch' class='btn btn-icon btn-secondary' title='Rechercher' aria-label='Rechercher'>🔍</button>
+        <button id='btnToggleNotes' class='btn btn-icon btn-secondary' title='Notes' aria-label='Notes'>🔖</button>
+        <button id='btnShortcuts' class='btn btn-icon btn-tertiary' title='Raccourcis clavier' aria-label='Raccourcis clavier'>?</button>
       </div>
     </header>
 
@@ -112,10 +115,49 @@
     </main>
 
     <footer id='readerFooter' class='reader-footer reader-footer-hidden'>
-      <button id='btnFooterPrev' class='btn btn-footer' type='button'>◀ Précédent</button>
-      <span id='locationInfo' class='location-info'>-</span>
-      <button id='btnFooterNext' class='btn btn-footer' type='button'>Suivant ▶</button>
+      <button id='btnFooterPrev' class='btn btn-icon btn-footer' type='button' title='Page précédente' aria-label='Page précédente'>◀</button>
+      <div class='footer-progress'>
+        <div id='progressBar' class='progress-bar' role='slider' aria-label='Progression de lecture' aria-valuemin='0' aria-valuemax='100' aria-valuenow='0' tabindex='0'>
+          <div id='progressFill' class='progress-fill'></div>
+          <div id='progressHandle' class='progress-handle'></div>
+        </div>
+        <div class='footer-info'>
+          <span id='locationInfo' class='location-info'>-</span>
+          <button id='btnGoTo' class='btn btn-link' type='button' title='Aller à une page ou un pourcentage'>Aller à</button>
+        </div>
+      </div>
+      <button id='btnFooterNext' class='btn btn-icon btn-footer' type='button' title='Page suivante' aria-label='Page suivante'>▶</button>
     </footer>
+
+    <!-- Modal "Aller à" -->
+    <dialog id='goToModal' class='modal'>
+      <div class='modal-content'>
+        <div class='modal-header'>
+          <h3>Aller à</h3>
+          <button class='close-modal-btn' aria-label='Fermer'>✕</button>
+        </div>
+        <div class='modal-body'>
+          <div class='go-to-options'>
+            <label class='radio-option'>
+              <input type='radio' name='goToType' value='percent' checked>
+              <span>Pourcentage (%)</span>
+            </label>
+            <label class='radio-option'>
+              <input type='radio' name='goToType' value='page'>
+              <span>Numéro de page</span>
+            </label>
+          </div>
+          <div class='go-to-input'>
+            <input type='number' id='goToValue' min='0' max='100' placeholder='Entrez la valeur' aria-label='Valeur'>
+            <span id='goToUnit'>%</span>
+          </div>
+          <div class='go-to-actions'>
+            <button id='btnGoToCancel' class='btn' type='button'>Annuler</button>
+            <button id='btnGoToConfirm' class='btn btn-primary' type='button'>Aller</button>
+          </div>
+        </div>
+      </div>
+    </dialog>
 
     <div id='panelSettings' class='floating-panel hidden'>
       <div class='panel-header'>
@@ -365,6 +407,44 @@
     <form method='dialog' class='about-actions'>
       <button class='btn btn-primary'>C'est parti !</button>
     </form>
+  </dialog>
+
+  <!-- Modal Raccourcis clavier -->
+  <dialog id='shortcutsModal' class='modal'>
+    <div class='modal-content'>
+      <div class='modal-header'>
+        <h3>⌨️ Raccourcis clavier</h3>
+        <button class='close-modal-btn' aria-label='Fermer'>✕</button>
+      </div>
+      <div class='modal-body'>
+        <div class='shortcuts-grid'>
+          <div class='shortcut-item'>
+            <kbd>←</kbd> / <kbd>→</kbd>
+            <span>Page précédente / suivante</span>
+          </div>
+          <div class='shortcut-item'>
+            <kbd>PageUp</kbd> / <kbd>PageDown</kbd>
+            <span>Chapitre précédent / suivant</span>
+          </div>
+          <div class='shortcut-item'>
+            <kbd>Échap</kbd>
+            <span>Fermer un panneau ou masquer les menus</span>
+          </div>
+          <div class='shortcut-item'>
+            <kbd>Ctrl</kbd> + <kbd>F</kbd>
+            <span>Ouvrir la recherche</span>
+          </div>
+          <div class='shortcut-item'>
+            <kbd>Ctrl</kbd> + <kbd>B</kbd>
+            <span>Ajouter un signet</span>
+          </div>
+          <div class='shortcut-item'>
+            <kbd>?</kbd>
+            <span>Afficher cette aide</span>
+          </div>
+        </div>
+      </div>
+    </div>
   </dialog>
 </body>
 </html>

@@ -288,6 +288,152 @@ if (footerPrev) footerPrev.addEventListener('click', (ev) => { ev.stopPropagatio
 const footerNext = document.getElementById('btnFooterNext');
 if (footerNext) footerNext.addEventListener('click', (ev) => { ev.stopPropagation(); handleBookNav('next'); });
 
+// Barre de progression
+const progressBar = document.getElementById('progressBar');
+const progressFill = document.getElementById('progressFill');
+const progressHandle = document.getElementById('progressHandle');
+let isDraggingProgress = false;
+
+function updateProgressBar(fraction) {
+  if (!progressFill || !progressHandle) return;
+  const percent = Math.round(fraction * 100);
+  progressFill.style.width = percent + '%';
+  progressHandle.style.left = percent + '%';
+  if (progressBar) {
+    progressBar.setAttribute('aria-valuenow', percent);
+  }
+}
+
+function handleProgressClick(ev) {
+  if (!progressBar || !view) return;
+  const rect = progressBar.getBoundingClientRect();
+  const x = ev.clientX - rect.left;
+  const fraction = Math.max(0, Math.min(1, x / rect.width));
+  goToFraction(fraction);
+}
+
+function handleProgressDrag(ev) {
+  if (!isDraggingProgress || !progressBar || !view) return;
+  const rect = progressBar.getBoundingClientRect();
+  const x = ev.clientX - rect.left;
+  const fraction = Math.max(0, Math.min(1, x / rect.width));
+  updateProgressBar(fraction);
+}
+
+async function goToFraction(fraction) {
+  if (!view) return;
+  try {
+    // Utiliser la méthode goTo de Foliate avec une fraction
+    const target = fraction;
+    await view.goTo(target);
+  } catch (err) {
+    console.warn('Impossible d\'aller à cette position', err);
+  }
+}
+
+if (progressBar) {
+  progressBar.addEventListener('click', handleProgressClick);
+  progressBar.addEventListener('mousedown', (ev) => {
+    isDraggingProgress = true;
+    handleProgressDrag(ev);
+  });
+}
+
+document.addEventListener('mousemove', handleProgressDrag);
+document.addEventListener('mouseup', () => {
+  if (isDraggingProgress && progressBar && view) {
+    const rect = progressBar.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const fraction = Math.max(0, Math.min(1, x / rect.width));
+    goToFraction(fraction);
+  }
+  isDraggingProgress = false;
+});
+
+// Modal "Aller à"
+const goToModal = document.getElementById('goToModal');
+const btnGoTo = document.getElementById('btnGoTo');
+const btnGoToCancel = document.getElementById('btnGoToCancel');
+const btnGoToConfirm = document.getElementById('btnGoToConfirm');
+const goToValue = document.getElementById('goToValue');
+const goToUnit = document.getElementById('goToUnit');
+
+if (btnGoTo && goToModal) {
+  btnGoTo.addEventListener('click', () => {
+    goToValue.value = '';
+    goToValue.min = '0';
+    goToValue.max = '100';
+    goToUnit.textContent = '%';
+    goToModal.showModal();
+    goToValue.focus();
+  });
+}
+
+if (btnGoToCancel && goToModal) {
+  btnGoToCancel.addEventListener('click', () => {
+    goToModal.close();
+  });
+}
+
+if (btnGoToConfirm && goToModal) {
+  btnGoToConfirm.addEventListener('click', async () => {
+    const value = parseInt(goToValue.value, 10);
+    const type = document.querySelector('input[name="goToType"]:checked')?.value;
+    
+    if (isNaN(value) || value < 0) {
+      alert('Veuillez entrer une valeur valide');
+      return;
+    }
+    
+    goToModal.close();
+    
+    if (type === 'percent') {
+      if (value > 100) {
+        alert('Le pourcentage ne peut pas dépasser 100%');
+        return;
+      }
+      await goToFraction(value / 100);
+    } else if (type === 'page') {
+      // Pour les pages, on utilise la fraction approximative
+      // TODO: Améliorer avec le vrai nombre de pages total
+      const totalPages = 100; // Valeur par défaut
+      const fraction = Math.min(1, value / totalPages);
+      await goToFraction(fraction);
+    }
+  });
+}
+
+// Fermer les modals avec Échap ou clic extérieur
+document.querySelectorAll('.modal').forEach(modal => {
+  modal.addEventListener('click', (ev) => {
+    if (ev.target === modal) {
+      modal.close();
+    }
+  });
+});
+
+// Bouton raccourcis clavier
+const btnShortcuts = document.getElementById('btnShortcuts');
+const shortcutsModal = document.getElementById('shortcutsModal');
+
+if (btnShortcuts && shortcutsModal) {
+  btnShortcuts.addEventListener('click', () => {
+    shortcutsModal.showModal();
+  });
+}
+
+// Raccourci clavier ? pour les raccourcis
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === '?' && !ev.ctrlKey && !ev.altKey && !ev.metaKey) {
+    const active = document.activeElement;
+    const tag = active && active.tagName ? active.tagName.toUpperCase() : '';
+    if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
+      ev.preventDefault();
+      if (shortcutsModal) shortcutsModal.showModal();
+    }
+  }
+});
+
 const themeToggle = document.getElementById('themeToggle');
 if (themeToggle) {
   themeToggle.addEventListener('click', () => {

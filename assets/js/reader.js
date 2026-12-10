@@ -150,6 +150,15 @@ function updateLocationInfo(detail) {
       progressPercent = Math.round(rawFraction * 100);
     }
 
+    // Mettre à jour la barre de progression
+    const progressFill = document.getElementById('progressFill');
+    const progressHandle = document.getElementById('progressHandle');
+    if (progressFill && progressHandle && rawFraction !== undefined && rawFraction !== null) {
+      const percent = Math.round(rawFraction * 100);
+      progressFill.style.width = percent + '%';
+      progressHandle.style.left = percent + '%';
+    }
+
     const r = view?.renderer;
     const currentPage = detail?.page ?? r?.page ?? r?.state?.page ?? r?.state?.currentPage;
     const totalPages = detail?.pages ?? r?.pages ?? r?.state?.pages ?? r?.state?.totalPages;

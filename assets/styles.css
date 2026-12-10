@@ -903,47 +903,116 @@ input[type="range"]::-webkit-slider-thumb {
   bottom: 0;
   left: 0;
   width: 100%;
-  height: 60px; 
+  height: 70px; 
   border-top: 1px solid var(--border-color);
   background-color: var(--panel-bg);
   z-index: 1000;
   box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
   transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   display: grid !important;
-  grid-template-columns: minmax(100px, 1fr) minmax(100px, auto) minmax(100px, 1fr) !important;
+  grid-template-columns: auto 1fr auto !important;
   align-items: center !important;
   padding: 0 20px !important;
+  gap: 16px !important;
 }
 
 .reader-footer-hidden {
   transform: translateY(100%);
 }
 
-#btnFooterPrev {
-  grid-column: 1 !important;
-  justify-self: start !important;
+#btnFooterPrev,
+#btnFooterNext {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 1.2rem;
 }
 
-#btnFooterNext {
-  grid-column: 3 !important;
-  justify-self: end !important;
+.footer-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.progress-bar {
+  position: relative;
+  width: 100%;
+  height: 6px;
+  background: var(--border-color);
+  border-radius: 3px;
+  cursor: pointer;
+  transition: height 0.2s ease;
+}
+
+.progress-bar:hover {
+  height: 8px;
+}
+
+.progress-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  background: var(--primary-color);
+  border-radius: 3px;
+  transition: width 0.3s ease;
+}
+
+.progress-handle {
+  position: absolute;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  background: var(--primary-color);
+  border: 2px solid var(--panel-bg);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  cursor: grab;
+  transition: transform 0.2s ease;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+
+.progress-handle:hover {
+  transform: translate(-50%, -50%) scale(1.2);
+}
+
+.progress-handle:active {
+  cursor: grabbing;
+}
+
+.footer-info {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
 }
 
 .location-info {
-  grid-column: 2 !important; 
-  justify-self: center !important;
   margin: 0 !important;
-  white-space: normal !important; 
-  text-align: center !important;
-  z-index: 10;
-  font-weight: 700;
-  font-size: 0.8rem;
+  white-space: nowrap !important;
+  text-align: center;
+  font-weight: 600;
+  font-size: 0.75rem;
   color: var(--text-muted);
-  pointer-events: none; 
-  display: -webkit-box !important;
-  -webkit-line-clamp: 2 !important; 
-  -webkit-box-orient: vertical !important;
-  overflow: hidden !important;
+}
+
+.btn-link {
+  background: none;
+  border: none;
+  color: var(--primary-color);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 8px;
+  text-decoration: underline;
+  transition: color 0.2s ease;
+}
+
+.btn-link:hover {
+  color: var(--primary-hover);
 }
 
 #panelTts .panel-body {
@@ -966,4 +1035,174 @@ input[type="range"]::-webkit-slider-thumb {
   margin-top: 10px !important;
   padding-top: 12px !important;
 }
+
+/* --- NOUVEAUX STYLES : Boutons icônes et modals --- */
+
+/* Boutons icônes dans le header */
+.btn-icon {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.btn-secondary {
+  opacity: 0.7;
+}
+
+.btn-secondary:hover {
+  opacity: 1;
+}
+
+.btn-tertiary {
+  opacity: 0.5;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.btn-tertiary:hover {
+  opacity: 0.8;
+}
+
+/* Modals génériques */
+.modal {
+  border: none;
+  border-radius: var(--border-radius);
+  padding: 0;
+  max-width: 90vw;
+  max-height: 90vh;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+
+.modal::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+}
+
+.modal-content {
+  background: var(--panel-bg);
+  border-radius: var(--border-radius);
+  overflow: hidden;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.modal-header h3 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.close-modal-btn {
+  background: none;
+  border: none;
+  font-size: 1.2rem;
+  cursor: pointer;
+  padding: 4px 8px;
+  color: var(--text-muted);
+  transition: color 0.2s ease;
+}
+
+.close-modal-btn:hover {
+  color: var(--text-color);
+}
+
+.modal-body {
+  padding: 20px;
+}
+
+/* Modal "Aller à" */
+.go-to-options {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.radio-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.radio-option input[type="radio"] {
+  cursor: pointer;
+}
+
+.go-to-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.go-to-input input[type="number"] {
+  flex: 1;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius);
+  font-size: 1rem;
+  background: var(--bg-color);
+  color: var(--text-color);
+}
+
+.go-to-input span {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.go-to-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+}
+
+/* Modal Raccourcis clavier */
+.shortcuts-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.shortcut-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.shortcut-item:last-child {
+  border-bottom: none;
+}
+
+.shortcut-item kbd {
+  background: var(--bg-color);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-family: monospace;
+  font-size: 0.85rem;
+  font-weight: 600;
+  min-width: 60px;
+  text-align: center;
+}
+
+.shortcut-item span {
+  flex: 1;
+  font-size: 0.9rem;
+  color: var(--text-color);
+}
+
 /* --- END OF FILE styles.css --- */
