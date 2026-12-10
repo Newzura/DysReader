@@ -332,6 +332,12 @@ export function startSpeech() {
         bestTop = rect.top;
         currentTtsIndex = idx;
       }
+    } else {
+      // Mode paginé : trouver le premier élément visible dans la vue
+      if (isElementVisible(el)) {
+        currentTtsIndex = idx;
+        return; // Arrêter au premier trouvé
+      }
     }
   });
 
