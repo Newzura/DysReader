@@ -159,13 +159,19 @@
       </div>
     </dialog>
 
-    <div id='panelSettings' class='floating-panel hidden'>
+    <!-- Panneau unifié avec onglets -->
+    <div id='panelUnified' class='floating-panel hidden'>
       <div class='panel-header'>
-        <h3>Réglages de lecture</h3>
-        <button class='close-panel-btn' data-close='panelSettings' aria-label='Fermer'>✕</button>
+        <div class='panel-tabs'>
+          <button class='panel-tab active' data-tab='settings' type='button'>Réglages</button>
+          <button class='panel-tab' data-tab='toc' type='button'>Sommaire</button>
+          <button class='panel-tab' data-tab='tts' type='button'>Audio</button>
+        </div>
+        <button class='close-panel-btn' data-close='panelUnified' aria-label='Fermer'>✕</button>
       </div>
-      <div class='panel-body'>
-
+      
+      <!-- Onglet Réglages -->
+      <div id='tabSettings' class='panel-body tab-content active'>
         <details class='panel-section' open>
           <summary>Texte</summary>
           <div class='section-body'>
@@ -281,25 +287,15 @@
             </div>
           </div>
         </details>
-
       </div>
-    </div>
 
-    <div id='panelToc' class='floating-panel hidden'>
-      <div class='panel-header'>
-        <h3>Table des matières</h3>
-        <button class='close-panel-btn' data-close='panelToc' aria-label='Fermer'>✕</button>
+      <!-- Onglet Sommaire -->
+      <div id='tabToc' class='panel-body tab-content'>
+        <div id='toc' class='toc-list'></div>
       </div>
-      <div id='toc' class='panel-body toc-list'></div>
-    </div>
 
-    <!-- Panneau de Synthèse Vocale 100% Libre & Local (Supertonic-3 90 Mo) -->
-    <div id='panelTts' class='floating-panel hidden'>
-      <div class='panel-header'>
-        <h3>Synthèse Vocale (Livre Audio HD)</h3>
-        <button class='close-panel-btn' data-close='panelTts' aria-label='Fermer'>✕</button>
-      </div>
-      <div class='panel-body'>
+      <!-- Onglet Audio -->
+      <div id='tabTts' class='panel-body tab-content'>
         <div class='action-grid' style='margin-top:0; display: flex; gap: 8px;'>
           <button id='ttsPlay' class='btn btn-primary flex-1' type='button'>▶ Lire</button>
           <button id='ttsStop' class='btn flex-1' type='button'>■ Arrêter</button>

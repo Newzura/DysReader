@@ -10,9 +10,9 @@
 - [x] Permettre "Aller à" (% ou page)
 
 ## Phase 3 : Panneaux unifiés avec onglets
-- [ ] Créer système d'onglets (Réglages | Sommaire | Audio)
-- [ ] Fusionner panelSettings, panelToc, panelTts
-- [ ] Garder panelSearch et panelNotes séparées
+- [x] Créer système d'onglets (Réglages | Sommaire | Audio)
+- [x] Fusionner panelSettings, panelToc, panelTts
+- [x] Garder panelSearch et panelNotes séparées
 
 ## Phase 4 : Bibliothèque
 - [ ] Étagère pleine largeur

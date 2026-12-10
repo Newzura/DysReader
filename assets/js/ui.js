@@ -4,7 +4,8 @@ import { stopSpeech } from './tts.js';
 
 let menuTimeout = null;
 
-const PANEL_IDS = ['panelSettings', 'panelToc', 'panelTts', 'panelSearch', 'panelNotes'];
+const PANEL_IDS = ['panelUnified', 'panelSearch', 'panelNotes'];
+const UNIFIED_TABS = ['settings', 'toc', 'tts'];
 
 // Callbacks d'interface gérés par l'orchestrateur principal
 let uiCallbacks = {};
@@ -81,6 +82,21 @@ export function hideAllPanels() {
   });
 }
 
+// Gérer les onglets du panneau unifié
+export function switchUnifiedTab(tabName) {
+  if (!UNIFIED_TABS.includes(tabName)) return;
+  
+  // Mettre à jour les onglets
+  document.querySelectorAll('.panel-tab').forEach(tab => {
+    tab.classList.toggle('active', tab.getAttribute('data-tab') === tabName);
+  });
+  
+  // Mettre à jour les contenus
+  document.querySelectorAll('.tab-content').forEach(content => {
+    content.classList.toggle('active', content.id === `tab${tabName.charAt(0).toUpperCase() + tabName.slice(1)}`);
+  });
+}
+
 export function toggleUiDysMode(active) {
   const badge = document.getElementById('uiModeBadge');
   if (active) {
@@ -147,9 +163,29 @@ export function initUIElements() {
     if (uiCallbacks.switchView) uiCallbacks.switchView('library');
   });
 
-  document.getElementById('btnToggleSettings').addEventListener('click', () => togglePanel('panelSettings'));
-  document.getElementById('btnToggleToc').addEventListener('click', () => togglePanel('panelToc'));
-  document.getElementById('btnToggleTts').addEventListener('click', () => togglePanel('panelTts'));
+  // Boutons du header - ouvrent le panneau unifié avec l'onglet correspondant
+  document.getElementById('btnToggleSettings').addEventListener('click', () => {
+    togglePanel('panelUnified');
+    switchUnifiedTab('settings');
+  });
+  
+  document.getElementById('btnToggleToc').addEventListener('click', () => {
+    togglePanel('panelUnified');
+    switchUnifiedTab('toc');
+  });
+  
+  document.getElementById('btnToggleTts').addEventListener('click', () => {
+    togglePanel('panelUnified');
+    switchUnifiedTab('tts');
+  });
+
+  // Gestion des onglets du panneau unifié
+  document.querySelectorAll('.panel-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const tabName = tab.getAttribute('data-tab');
+      switchUnifiedTab(tabName);
+    });
+  });
 
   document.querySelectorAll('.close-panel-btn').forEach(btn => {
     btn.addEventListener('click', () => {
