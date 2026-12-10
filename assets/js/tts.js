@@ -174,21 +174,6 @@ export function initTTS() {
     });
     select.appendChild(group);
 
-    if (window.speechSynthesis) {
-      const sys = window.speechSynthesis.getVoices().filter(v => v.lang.startsWith(lang));
-      if (sys.length > 0) {
-        const sysGroup = document.createElement('optgroup');
-        sysGroup.label = '🔊 Voix Système (Fallback)';
-        sys.forEach(v => {
-          const opt = document.createElement('option');
-          opt.value = `sys_${v.name}`;
-          opt.textContent = v.name.replace('Apple ', '');
-          sysGroup.appendChild(opt);
-        });
-        select.appendChild(sysGroup);
-      }
-    }
-
     const valid = [...select.options].some(o => o.value === previous);
     select.value = valid ? previous : (includeAuto ? 'auto' : PHONON_VOICES[lang][0].id);
   }
