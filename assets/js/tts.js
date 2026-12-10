@@ -191,6 +191,25 @@ export function initTTS() {
   const langSelect = document.getElementById('langSelect');
   if (langSelect) langSelect.addEventListener('change', () => setTimeout(populateVoices, 0));
 
+  // Boutons de langue TTS (FR/EN)
+  const ttsLangFr = document.getElementById('ttsLangFr');
+  const ttsLangEn = document.getElementById('ttsLangEn');
+  const updateLangButtons = () => {
+    const lang = ttsLang();
+    if (ttsLangFr) ttsLangFr.classList.toggle('btn-primary', lang === 'fr');
+    if (ttsLangEn) ttsLangEn.classList.toggle('btn-primary', lang === 'en');
+  };
+  updateLangButtons();
+  const setTtsLang = (lang) => {
+    settings.lang = lang;
+    saveSettings();
+    if (langSelect) langSelect.value = lang;
+    updateLangButtons();
+    setTimeout(populateVoices, 0);
+  };
+  if (ttsLangFr) ttsLangFr.addEventListener('click', () => setTtsLang('fr'));
+  if (ttsLangEn) ttsLangEn.addEventListener('click', () => setTtsLang('en'));
+
   const statusEl = document.getElementById('ttsStatus');
   const downloadBtn = document.getElementById('ttsDownloadBtn');
   const downloadProgress = document.getElementById('ttsDownloadProgress');
