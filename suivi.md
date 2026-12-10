@@ -4,6 +4,7 @@
 Refonte complète UI/UX (header compact, footer + Aller à, panneau à onglets, bibliothèque FAB, modals) + ergonomie (session, TTS). Vérification Playwright obligatoire.
 
 ## Fait
+- Fix 404 assets : `dysreader.png` et `Le-Petit-Prince.epub` pointent vers `./public/...` (ils y étaient déjà), favicon → PNG du logo. Plus aucune erreur console/réseau au chargement ; le Petit Prince s'auto-importe avec sa couverture.
 - Phases 1→6 toutes cochées dans TODO.md.
 - Dernier commit poussé : `faa6e81` (bibliothèque pleine largeur + FAB + drag&drop + Échap ferme panneaux) sur `origin/dev`.
 - Vérifications Playwright (scripts dans /mnt/God-Games/opencode-tmp) :
