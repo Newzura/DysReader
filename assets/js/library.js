@@ -515,7 +515,6 @@ export function initFileLoader() {
       saveBookToLocalDb(id, file.name, file.name, arrayBuffer)
         .then(() => {
           loadBookShelf();
-          openBook(id);
         })
         .catch(() => {
           currentBookId = null;
