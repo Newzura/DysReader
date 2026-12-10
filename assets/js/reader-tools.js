@@ -170,11 +170,25 @@ function buildUi() {
   const right = document.querySelector('.reader-header-right');
 
   compactHeader();
-  refs.btnSearch = button('btn', '🔍', 'Rechercher');
-  refs.btnSearch.id = 'btnToggleSearch';
-  refs.btnNotes = button('btn', '🔖', 'Notes');
-  refs.btnNotes.id = 'btnToggleNotes';
-  if (right) right.prepend(refs.btnSearch, refs.btnNotes);
+  
+  // Vérifier si les boutons existent déjà dans le HTML
+  let btnSearch = document.getElementById('btnToggleSearch');
+  let btnNotes = document.getElementById('btnToggleNotes');
+  
+  if (!btnSearch) {
+    btnSearch = button('btn btn-icon btn-secondary', '🔍', 'Rechercher');
+    btnSearch.id = 'btnToggleSearch';
+    if (right) right.prepend(btnSearch);
+  }
+  
+  if (!btnNotes) {
+    btnNotes = button('btn btn-icon btn-secondary', '🔖', 'Notes');
+    btnNotes.id = 'btnToggleNotes';
+    if (right) right.prepend(btnNotes);
+  }
+  
+  refs.btnSearch = btnSearch;
+  refs.btnNotes = btnNotes;
 
   const search = makePanel('panelSearch', 'Recherche');
   refs.panelSearch = search.root;
